@@ -1,0 +1,4535 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Will you survive? | ศึกมาเฟียออกแบบ UI (Mobile App Dev)</title>
+
+  <!-- Google Fonts: Cinzel for Art Deco Headers & Kanit/Prompt for Crisp Thai Readability -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Kanit:wght@300;400;500;600;700;800&family=Prompt:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS, Three.js, GSAP, Canvas-Confetti via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            deco: ['"Cinzel"', 'serif'],
+            thai: ['"Kanit"', '"Prompt"', 'sans-serif'],
+          },
+          colors: {
+            velvet: '#7A0C1E',
+            velvetDark: '#3A040E',
+            gold: '#D4AF37',
+            goldLight: '#FBE592',
+            obsidian: '#0D0B12',
+            parchment: '#FDF6E3',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0D0B12;
+      font-family: 'Kanit', 'Prompt', sans-serif;
+      color: #FDF6E3;
+    }
+
+    .deco-panel {
+      background: linear-gradient(155deg, rgba(25, 14, 22, 0.93), rgba(11, 9, 16, 0.96));
+      border: 2px solid #D4AF37;
+      box-shadow:
+        0 14px 36px rgba(0, 0, 0, 0.8),
+        inset 0 0 22px rgba(212, 175, 55, 0.14);
+      backdrop-filter: blur(10px);
+    }
+
+    .deco-card-cream {
+      background: radial-gradient(circle at top, #FFFDF7 0%, #F2E2BC 100%);
+      color: #1A1214;
+      border: 3px solid #D4AF37;
+      box-shadow:
+        0 20px 55px rgba(0, 0, 0, 0.88),
+        inset 0 0 0 3px #7A0C1E;
+    }
+
+    .gold-gradient-text {
+      background: linear-gradient(180deg, #FFF5C0 0%, #D4AF37 52%, #9B7514 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.8));
+    }
+
+    .btn-mafia-gold {
+      background: linear-gradient(180deg, #F8E18C 0%, #D4AF37 55%, #A17914 100%);
+      color: #180C0D;
+      border: 2px solid #FFF4C8;
+      box-shadow: 0 5px 0 #664907, 0 10px 22px rgba(0, 0, 0, 0.55);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+    }
+
+    .btn-mafia-gold:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translateY(-2px);
+      box-shadow: 0 7px 0 #664907, 0 14px 26px rgba(212, 175, 55, 0.35);
+    }
+
+    .btn-mafia-gold:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #664907;
+    }
+
+    .btn-mafia-crimson {
+      background: linear-gradient(180deg, #BA1A34 0%, #7A0C1E 65%, #470510 100%);
+      color: #FDF6E3;
+      border: 2px solid #D4AF37;
+      box-shadow: 0 5px 0 #30030A, 0 10px 20px rgba(0, 0, 0, 0.55);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+    }
+
+    .btn-mafia-crimson:hover:not(:disabled) {
+      filter: brightness(1.12);
+      transform: translateY(-2px);
+    }
+
+    .btn-mafia-crimson:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #30030A;
+    }
+
+    .mafia-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .mafia-scroll::-webkit-scrollbar-track {
+      background: rgba(13, 11, 18, 0.65);
+      border-radius: 999px;
+    }
+    .mafia-scroll::-webkit-scrollbar-thumb {
+      background: #D4AF37;
+      border-radius: 999px;
+    }
+
+    @keyframes briefcaseFloat {
+      0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
+      50% { transform: translateY(-10px) rotate(1.5deg); }
+    }
+    .animate-briefcase {
+      animation: briefcaseFloat 2.2s ease-in-out infinite;
+    }
+
+    @keyframes stampSlam {
+      0% { transform: scale(2.4) rotate(-18deg); opacity: 0; }
+      70% { transform: scale(0.92) rotate(-6deg); opacity: 1; }
+      100% { transform: scale(1) rotate(-8deg); opacity: 1; }
+    }
+    .animate-stamp {
+      animation: stampSlam 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .choice-btn {
+      background: linear-gradient(145deg, #241720, #150E14);
+      border: 2px solid rgba(212, 175, 55, 0.48);
+      transition: all 0.16s ease;
+    }
+    .choice-btn:hover:not(:disabled) {
+      border-color: #FBE592;
+      background: linear-gradient(145deg, #3D1623, #240E16);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(212, 175, 55, 0.28);
+    }
+  </style>
+</head>
+<body class="relative w-screen h-screen overflow-hidden">
+
+  <!-- ===================================================================== -->
+  <!-- ART DECO MAIN STAGE BACKDROP (INLINE SVG) + 2.5D THREE.JS CANVAS      -->
+  <!-- ===================================================================== -->
+  <div class="fixed inset-0 z-0 pointer-events-none">
+    <svg viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" class="w-full h-full">
+      <defs>
+        <radialGradient id="stageGlow" cx="50%" cy="42%" r="62%">
+          <stop offset="0%" stop-color="#3B0918" />
+          <stop offset="55%" stop-color="#19070E" />
+          <stop offset="100%" stop-color="#09070D" />
+        </radialGradient>
+        <linearGradient id="goldBeam" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#FBE592" stop-opacity="0.26" />
+          <stop offset="100%" stop-color="#D4AF37" stop-opacity="0" />
+        </linearGradient>
+        <linearGradient id="curtainGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#3D040E" />
+          <stop offset="50%" stop-color="#7A0C1E" />
+          <stop offset="100%" stop-color="#2B0309" />
+        </linearGradient>
+      </defs>
+      <rect width="1920" height="1080" fill="url(#stageGlow)" />
+      <!-- Art Deco Sunburst Rays -->
+      <g opacity="0.16" stroke="#D4AF37" stroke-width="2">
+        <line x1="960" y1="460" x2="960" y2="0" />
+        <line x1="960" y1="460" x2="540" y2="0" />
+        <line x1="960" y1="460" x2="1380" y2="0" />
+        <line x1="960" y1="460" x2="160" y2="0" />
+        <line x1="960" y1="460" x2="1760" y2="0" />
+        <circle cx="960" cy="460" r="320" fill="none" />
+        <circle cx="960" cy="460" r="480" fill="none" stroke-dasharray="14 10" />
+      </g>
+      <!-- VIP Spotlights -->
+      <polygon points="480,0 720,0 1040,1080 280,1080" fill="url(#goldBeam)" />
+      <polygon points="1440,0 1200,0 880,1080 1640,1080" fill="url(#goldBeam)" />
+      <!-- Side Velvet Drapes -->
+      <path d="M0,0 L240,0 Q190,540 260,1080 L0,1080 Z" fill="url(#curtainGrad)" opacity="0.88" />
+      <path d="M1920,0 L1680,0 Q1730,540 1660,1080 L1920,1080 Z" fill="url(#curtainGrad)" opacity="0.88" />
+      <rect x="0" y="0" width="1920" height="14" fill="#D4AF37" opacity="0.7" />
+    </svg>
+  </div>
+
+  <!-- Three.js 2.5D Interactive Viewport -->
+  <div id="three-container" class="fixed inset-0 z-10"></div>
+
+  <!-- Top Utility Bar: Mode Switcher & Thrilling Mafia BGM Toggle -->
+  <div class="fixed top-2.5 inset-x-3 sm:inset-x-5 z-50 flex items-center justify-between gap-2 pointer-events-none">
+    <div class="deco-panel p-1 rounded-full flex items-center gap-1 pointer-events-auto">
+      <button type="button" id="mode-btn-teacher" onclick="AppMode.switchMode('teacher')"
+        class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-velvet text-goldLight border border-gold transition cursor-pointer">
+        🎩 โหมดคุณครู (Host)
+      </button>
+      <button type="button" id="mode-btn-student" onclick="AppMode.switchMode('student')"
+        class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold text-parchment/80 hover:text-white transition cursor-pointer">
+        📱 โหมดนักเรียน (Join Room)
+      </button>
+    </div>
+
+    <button type="button" onclick="SoundEngine.toggleMute()"
+      class="deco-panel px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold text-goldLight hover:border-goldLight flex items-center gap-1.5 transition pointer-events-auto cursor-pointer">
+      <span id="audio-icon">🔊</span>
+      <span id="audio-label">เพลงลุ้นระทึก: เปิด</span>
+    </button>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- SCREEN 1A: PRE-GAME LOBBY (ERGONOMIC 2-WING THEATER LAYOUT)           -->
+  <!-- ===================================================================== -->
+  <div id="lobby-screen" class="fixed inset-0 z-30 flex flex-col justify-between pt-14 pb-3 px-3 sm:px-5 overflow-y-auto lg:overflow-hidden pointer-events-none">
+    <!-- Compact Top Title Banner -->
+    <header class="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-3 text-center pointer-events-auto shrink-0 mb-2">
+      <h1 class="font-deco text-2xl sm:text-4xl font-black gold-gradient-text tracking-wide leading-none">
+        Will you survive?
+      </h1>
+      <span class="hidden sm:inline text-gold/50">|</span>
+      <p class="text-xs sm:text-sm text-parchment/90 font-medium">
+        รายวิชาพัฒนาโปรแกรมบนอุปกรณ์พกพา • <span class="text-goldLight font-semibold">ออกแบบ UI บนหน้าจออุปกรณ์พกพา</span>
+      </p>
+    </header>
+
+    <!-- Main 3-Zone Theater Layout: Left Wing (Teams) | Open Center (2.5D Stage) | Right Wing (Room & Rules) -->
+    <div class="flex-1 flex flex-col lg:flex-row items-stretch justify-between gap-3 sm:gap-4 min-h-0">
+      
+      <!-- LEFT WING: TEAM ROSTER (CLEAN, BREATHABLE CARDS) -->
+      <section class="w-full lg:w-[395px] xl:w-[430px] shrink-0 deco-panel rounded-2xl p-3.5 flex flex-col min-h-[260px] lg:min-h-0 overflow-hidden pointer-events-auto">
+        <div class="flex items-center justify-between border-b border-gold/40 pb-2.5 mb-2.5 shrink-0">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-goldLight flex items-center gap-2">
+              <span>🎩 รายชื่อทีมเข้าแข่งขัน</span>
+              <span id="team-count-badge" class="px-2.5 py-0.5 text-xs rounded-full bg-velvet border border-gold text-white">5 ทีม</span>
+            </h2>
+            <p class="text-[11px] text-parchment/75">แก้ไขชื่อ เลือกตัวละคร สีทีม หรือกด 🗑️ ลบเฉพาะทีม</p>
+          </div>
+          <button onclick="LobbyManager.addTeam()" id="btn-add-team"
+            class="px-3 py-1.5 rounded-xl bg-velvet border border-gold text-goldLight font-bold text-xs sm:text-sm hover:brightness-125 transition cursor-pointer shrink-0">
+            + เพิ่มทีม
+          </button>
+        </div>
+
+        <div id="lobby-team-list" class="flex-1 overflow-y-auto mafia-scroll pr-1 space-y-2">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </section>
+
+      <!-- CENTER ZONE: COMPLETELY UNOBSTRUCTED 2.5D STAGE SHOWCASE -->
+      <div class="flex-1 min-h-[190px] lg:min-h-0 flex flex-col justify-end items-center pb-2 pointer-events-none">
+        <div class="px-4 py-1.5 rounded-full bg-obsidian/85 border border-gold/60 text-xs text-goldLight shadow-lg backdrop-blur-sm">
+          ✨ คลิกลากหมุนดูโมเดล 2.5D บนเวทีได้แบบเรียลไทม์
+        </div>
+      </div>
+
+      <!-- RIGHT WING: ROOM QR INVITE + COMPACT SETTINGS + START CTA -->
+      <section class="w-full lg:w-[405px] xl:w-[440px] shrink-0 deco-panel rounded-2xl p-3.5 flex flex-col justify-between gap-2.5 overflow-y-auto mafia-scroll pointer-events-auto">
+        <div class="space-y-2.5">
+          <!-- 1. Sleek Room Invite & QR Strip -->
+          <div class="p-2.5 rounded-xl bg-obsidian/90 border border-gold/55 flex items-center gap-3">
+            <div onclick="RoomSync.openQRProjectorModal()" title="คลิกเพื่อขยาย QR Code เต็มจอ"
+              class="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-xl bg-obsidian border-2 border-gold p-1 shrink-0 cursor-pointer hover:scale-105 transition shadow">
+              <div id="lobby-qr-container" class="w-full h-full"></div>
+            </div>
+
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-goldLight">📡 รหัสเข้าห้อง (ROOM)</span>
+                <span id="host-sync-status" class="px-2 py-0.5 rounded-full bg-emerald-950 border border-emerald-400/70 text-[10px] font-bold text-emerald-300">
+                  ● ออนไลน์ (0)
+                </span>
+              </div>
+
+              <div class="flex items-center gap-2 my-0.5">
+                <span id="lobby-room-code" class="font-mono text-xl sm:text-2xl font-black tracking-widest text-white">
+                  ------
+                </span>
+                <button type="button" onclick="RoomSync.regenerateRoomCode()" title="สุ่มรหัสห้องใหม่"
+                  class="px-2 py-0.5 rounded-lg bg-velvet/70 border border-gold/50 text-xs hover:brightness-125 transition cursor-pointer">
+                  🔄
+                </button>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" onclick="RoomSync.copyRoomLink()"
+                  class="px-2 py-0.5 rounded-md bg-velvet border border-gold/70 text-[11px] font-bold text-goldLight hover:brightness-110 transition cursor-pointer">
+                  📋 ลิงก์
+                </button>
+                <button type="button" onclick="RoomSync.openQRProjectorModal()"
+                  class="px-2 py-0.5 rounded-md bg-obsidian border border-gold/60 text-[11px] font-bold text-white hover:border-gold transition cursor-pointer">
+                  🔍 ขยาย QR
+                </button>
+                <button type="button" onclick="RoomSync.openStudentTestTab()"
+                  class="px-2 py-0.5 rounded-md bg-emerald-950 border border-emerald-400/70 text-[11px] font-bold text-emerald-200 hover:brightness-110 transition cursor-pointer">
+                  📱 จอเด็ก
+                </button>
+              </div>
+              <p id="copy-link-toast" class="hidden text-[10px] text-emerald-300 font-bold mt-0.5">✅ คัดลอกลิงก์ & รหัสห้องแล้ว!</p>
+            </div>
+          </div>
+
+          <!-- 2. Question Difficulty (4-Column Pill Bar) -->
+          <div>
+            <label class="block text-xs font-bold text-goldLight mb-1">1. ระดับความยากของคำถาม</label>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+              <button type="button" data-diff="easy" onclick="LobbyManager.setDifficulty('easy')"
+                class="diff-btn py-2 px-2 rounded-xl border text-xs font-bold transition cursor-pointer">
+                🟢 ง่ายมาก
+              </button>
+              <button type="button" data-diff="medium" onclick="LobbyManager.setDifficulty('medium')"
+                class="diff-btn py-2 px-2 rounded-xl border text-xs font-bold transition cursor-pointer">
+                🟡 ปานกลาง
+              </button>
+              <button type="button" data-diff="hard" onclick="LobbyManager.setDifficulty('hard')"
+                class="diff-btn py-2 px-2 rounded-xl border text-xs font-bold transition cursor-pointer">
+                🔴 ยาก
+              </button>
+              <button type="button" data-diff="random" onclick="LobbyManager.setDifficulty('random')"
+                class="diff-btn py-2 px-2 rounded-xl border text-xs font-bold transition cursor-pointer">
+                🎲 สุ่มรวม
+              </button>
+            </div>
+          </div>
+
+          <!-- 3. Side-by-Side Timers (Total Match Time + Per-Question Timer) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <!-- Total Match Timer -->
+            <div class="p-2.5 rounded-xl bg-obsidian/70 border border-gold/30">
+              <label class="block text-[11px] font-bold text-goldLight mb-1.5">2. เวลาเล่นรวม</label>
+              <div class="flex items-center gap-1">
+                <button type="button" onclick="LobbyManager.stepDuration(-5)"
+                  class="px-2 py-1.5 rounded-lg bg-obsidian border border-gold/60 text-goldLight font-bold text-xs hover:bg-velvet transition cursor-pointer">
+                  −5
+                </button>
+                <div id="duration-display"
+                  class="flex-1 py-1.5 px-1.5 rounded-lg bg-black/60 border border-gold text-center font-bold text-xs sm:text-sm text-white truncate">
+                  25 นาที
+                </div>
+                <button type="button" onclick="LobbyManager.stepDuration(5)"
+                  class="px-2 py-1.5 rounded-lg bg-obsidian border border-gold/60 text-goldLight font-bold text-xs hover:bg-velvet transition cursor-pointer">
+                  +5
+                </button>
+              </div>
+              <button type="button" id="btn-unlimited-time" onclick="LobbyManager.toggleUnlimitedTime()"
+                class="mt-1.5 w-full py-1 px-2 rounded-lg border border-gold/45 text-[11px] font-medium text-parchment/90 hover:border-gold transition cursor-pointer">
+                ♾️ ไม่จำกัดเวลา
+              </button>
+            </div>
+
+            <!-- Per-Question Timer -->
+            <div class="p-2.5 rounded-xl bg-obsidian/70 border border-gold/30 flex flex-col justify-between">
+              <label class="block text-[11px] font-bold text-goldLight mb-1.5">3. เวลาตอบต่อข้อ</label>
+              <div class="grid grid-cols-3 gap-1.5 my-auto">
+                <button type="button" data-sec="10" onclick="LobbyManager.setQuestionTime(10)"
+                  class="qtime-btn py-2 rounded-lg border text-xs font-bold transition cursor-pointer">
+                  10 วิ
+                </button>
+                <button type="button" data-sec="15" onclick="LobbyManager.setQuestionTime(15)"
+                  class="qtime-btn py-2 rounded-lg border text-xs font-bold transition cursor-pointer">
+                  15 วิ
+                </button>
+                <button type="button" data-sec="20" onclick="LobbyManager.setQuestionTime(20)"
+                  class="qtime-btn py-2 rounded-lg border text-xs font-bold transition cursor-pointer">
+                  20 วิ
+                </button>
+              </div>
+              <div class="text-[10px] text-center text-parchment/65 mt-1">เริ่มต้นทีมละ 💖 x5</div>
+            </div>
+          </div>
+
+          <!-- 4. Compact 1-Row Mafia Item Guide -->
+          <div class="px-2.5 py-2 rounded-xl bg-obsidian/80 border border-gold/30 flex items-center justify-between gap-1 text-[11px]">
+            <span class="font-bold text-goldLight shrink-0">💼 ไอเท็ม:</span>
+            <span class="px-1.5 py-0.5 rounded bg-black/50 text-pink-300 font-semibold">💖 +1</span>
+            <span class="px-1.5 py-0.5 rounded bg-black/50 text-amber-300 font-semibold">🔫 -1</span>
+            <span class="px-1.5 py-0.5 rounded bg-black/50 text-emerald-300 font-semibold">☠️ -2</span>
+            <span class="px-1.5 py-0.5 rounded bg-black/50 text-red-400 font-semibold">💣 KO</span>
+          </div>
+        </div>
+
+        <!-- Primary Start CTA -->
+        <button onclick="GameManager.startGame()"
+          class="w-full py-3 rounded-2xl btn-mafia-gold font-extrabold text-base sm:text-lg tracking-wide flex items-center justify-center gap-2 cursor-pointer shrink-0">
+          <span>🔥 เริ่มการประลอง (START GAME)</span>
+        </button>
+      </section>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- SCREEN 1B: STUDENT MODE (JOIN VIA ROOM CODE / QR -> CUSTOMIZE -> PLAY)-->
+  <!-- ===================================================================== -->
+  <div id="student-studio-screen" class="hidden fixed inset-0 z-30 flex flex-col justify-between pt-14 pb-3 px-3 sm:px-5 pointer-events-none">
+    <header class="text-center pointer-events-auto">
+      <div class="inline-block px-3.5 py-0.5 rounded-full bg-velvet border border-gold text-goldLight text-xs font-bold mb-0.5">
+        📱 STUDENT MOBILE CONTROLLER
+      </div>
+      <h1 class="text-xl sm:text-3xl font-extrabold gold-gradient-text">
+        เข้าร่วมห้องเรียน & ควบคุมตัวละคร 2.5D
+      </h1>
+    </header>
+
+    <!-- STEP 1: JOIN ROOM BY 6-DIGIT CODE OR QR SCAN -->
+    <div id="student-step-join" class="my-auto mx-auto w-full max-w-md deco-panel rounded-3xl p-5 sm:p-7 pointer-events-auto shadow-2xl">
+      <div class="text-center mb-4">
+        <div class="text-4xl mb-2">🎟️</div>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-goldLight">กรอกรหัสเข้าห้อง (Room Code)</h2>
+        <p class="text-xs sm:text-sm text-parchment/80 mt-1">
+          สแกน QR Code จากจอคุณครู หรือกรอกรหัส 6 หลักเพื่อเข้าร่วมเวที
+        </p>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-goldLight mb-1">รหัสห้อง 6 หลัก (6-Digit Room Code)</label>
+          <input id="stu-room-code-input" type="text" maxlength="6" inputmode="numeric" placeholder="เช่น 742918"
+            class="w-full bg-obsidian border-2 border-gold rounded-2xl px-4 py-3 text-center font-mono text-2xl sm:text-3xl font-black tracking-[0.35em] text-white focus:outline-none focus:ring-2 focus:ring-goldLight" />
+        </div>
+
+        <button type="button" onclick="StudentStudio.joinRoom()"
+          class="w-full py-3.5 rounded-2xl btn-mafia-gold font-extrabold text-base sm:text-lg cursor-pointer">
+          🚪 เชื่อมต่อเข้าห้องเรียน (Join Room)
+        </button>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button type="button" onclick="StudentStudio.toggleQRScanner()"
+            class="py-2.5 px-3 rounded-xl bg-velvet/90 border border-gold/70 text-xs font-bold text-goldLight hover:brightness-110 transition cursor-pointer">
+            📷 สแกน QR ด้วยกล้อง
+          </button>
+          <button type="button" onclick="StudentStudio.quickFillCurrentHostCode()"
+            class="py-2.5 px-3 rounded-xl bg-obsidian border border-gold/50 text-xs font-bold text-parchment hover:border-gold transition cursor-pointer">
+            ⚡ ใช้รหัสห้องปัจจุบัน
+          </button>
+        </div>
+
+        <!-- Optional Camera QR Scanner Viewfinder -->
+        <div id="stu-qr-scanner-box" class="hidden mt-2 p-3 rounded-2xl bg-black/90 border border-gold text-center">
+          <video id="stu-qr-video" class="w-full h-44 object-cover rounded-xl bg-zinc-900 mb-2" playsinline></video>
+          <p id="stu-qr-scan-hint" class="text-[11px] text-goldLight">กำลังเปิดกล้องเพื่อสแกน QR Code...</p>
+          <button type="button" onclick="StudentStudio.stopQRScanner()"
+            class="mt-2 px-4 py-1 rounded-lg bg-red-900/90 border border-red-400 text-xs font-bold text-white cursor-pointer">
+            ปิดกล้อง
+          </button>
+        </div>
+
+        <p id="stu-join-error" class="hidden text-center text-xs font-bold text-red-400 pt-1"></p>
+      </div>
+    </div>
+
+    <!-- STEP 2: CUSTOMIZE 2.5D CHARACTER BEFORE JOINING STAGE -->
+    <div id="student-step-customize" class="hidden flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4 my-2 overflow-hidden">
+      <section class="lg:col-span-5 deco-panel rounded-2xl p-4 flex flex-col justify-between overflow-y-auto mafia-scroll pointer-events-auto">
+        <div class="space-y-3">
+          <div class="flex items-center justify-between border-b border-gold/40 pb-1.5">
+            <h2 class="text-base sm:text-lg font-bold text-goldLight">✨ สร้างตัวละครของทีม</h2>
+            <span id="stu-connected-room-badge" class="px-2.5 py-0.5 rounded-full bg-emerald-950 border border-emerald-400 text-[11px] font-mono font-bold text-emerald-300">
+              ห้อง: ------
+            </span>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-goldLight mb-1">ชื่อทีม / ชื่อตัวละครนักเรียน</label>
+            <input id="stu-name-input" type="text" value="น้องมาเฟียดีไซน์" oninput="StudentStudio.updatePreview()"
+              class="w-full bg-obsidian border border-gold/60 rounded-xl px-3 py-2 text-sm font-bold text-white focus:outline-none focus:border-gold" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-goldLight mb-1">เลือกเผ่าพันธุ์ตัวละคร 2.5D (8 แบบ)</label>
+            <div id="stu-char-grid" class="grid grid-cols-2 gap-1.5">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-goldLight mb-1">สีประจำทีม & วงแหวนออร่า</label>
+            <div id="stu-color-grid" class="flex flex-wrap gap-2">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-goldLight mb-1">ขนาดสัดส่วน (Scale)</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" data-scale="0.82" onclick="StudentStudio.setScale(0.82)"
+                class="stu-scale-btn py-1.5 rounded-xl border border-gold/40 bg-obsidian text-xs font-bold cursor-pointer">
+                🐣 จิ๋ว
+              </button>
+              <button type="button" data-scale="1.0" onclick="StudentStudio.setScale(1.0)"
+                class="stu-scale-btn py-1.5 rounded-xl border-2 border-gold bg-velvet text-goldLight text-xs font-bold cursor-pointer">
+                😎 ปกติ
+              </button>
+              <button type="button" data-scale="1.22" onclick="StudentStudio.setScale(1.22)"
+                class="stu-scale-btn py-1.5 rounded-xl border border-gold/40 bg-obsidian text-xs font-bold cursor-pointer">
+                👑 บอสใหญ่
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-gold/30 mt-3 flex gap-2">
+          <button type="button" onclick="StudentStudio.leaveRoom()"
+            class="px-3 py-3 rounded-2xl bg-obsidian border border-gold/50 text-xs font-bold text-parchment hover:border-gold cursor-pointer">
+            ← ออกห้อง
+          </button>
+          <button type="button" onclick="StudentStudio.joinStageWithCharacter()"
+            class="flex-1 py-3 rounded-2xl btn-mafia-gold font-extrabold text-sm sm:text-base cursor-pointer">
+            🚀 เข้าร่วมเวที (Join Stage)
+          </button>
+        </div>
+      </section>
+
+      <div class="hidden lg:flex lg:col-span-7 flex-col justify-end items-center pb-2 pointer-events-none">
+        <div class="px-4 py-1.5 rounded-full bg-obsidian/85 border border-gold/60 text-xs text-goldLight shadow-lg">
+          ✨ คลิกลากหมุนดูโมเดล 2.5D ก่อนกด "เข้าร่วมเวที"
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 3: LIVE MOBILE ACTION CONTROLLER (ACTIONS ONLY - NO QUIZ ANSWERS) -->
+    <div id="student-step-controller" class="hidden flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4 my-2 overflow-hidden">
+      <section class="lg:col-span-5 deco-panel rounded-2xl p-4 flex flex-col justify-between overflow-y-auto mafia-scroll pointer-events-auto">
+        <div class="space-y-3">
+          <!-- Student Status Header -->
+          <div class="p-3 rounded-2xl bg-obsidian/90 border-2 border-gold flex items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span id="ctrl-room-tag" class="px-2 py-0.5 rounded bg-velvet border border-gold text-[10px] font-mono font-bold text-goldLight">
+                  ROOM ------
+                </span>
+                <span class="text-[11px] text-emerald-300 font-bold">● ซิงค์กับจอหลักแล้ว</span>
+              </div>
+              <div id="ctrl-team-name" class="text-lg font-extrabold text-white mt-0.5">ชื่อทีม</div>
+              <div id="ctrl-hearts-display" class="text-sm font-bold text-pink-300">💖💖💖💖💖 (5 หัวใจ)</div>
+            </div>
+            <button type="button" onclick="StudentStudio.backToCustomize()"
+              class="px-2.5 py-1.5 rounded-xl bg-velvet/80 border border-gold/60 text-[11px] font-bold text-goldLight hover:brightness-110 cursor-pointer">
+              ✏️ แก้ตัวละคร
+            </button>
+          </div>
+
+          <!-- Stage Action Emotes (Sent Directly to Teacher's 2.5D Stage!) -->
+          <div>
+            <h3 class="text-xs sm:text-sm font-bold text-goldLight mb-1.5">
+              🕹️ ควบคุมท่าทาง Action บนเวทีหลัก (กดเพื่อออกท่าทางสด!)
+            </h3>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="StudentStudio.sendStageAction('greet')"
+                class="py-3 px-3 rounded-xl bg-obsidian border border-gold/60 hover:border-gold font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition cursor-pointer">
+                <span>👋 ทักทาย (Greet)</span>
+              </button>
+              <button type="button" onclick="StudentStudio.sendStageAction('taunt')"
+                class="py-3 px-3 rounded-xl bg-velvet/90 border border-gold/70 hover:brightness-110 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition cursor-pointer">
+                <span>😎 ข่มขวัญ (Taunt)</span>
+              </button>
+              <button type="button" onclick="StudentStudio.sendStageAction('dance')"
+                class="py-3 px-3 rounded-xl bg-amber-950/90 border border-amber-400/70 hover:brightness-110 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition cursor-pointer">
+                <span>💃 เต้นฉลอง (Dance)</span>
+              </button>
+              <button type="button" onclick="StudentStudio.sendStageAction('guard')"
+                class="py-3 px-3 rounded-xl bg-sky-950/90 border border-sky-400/70 hover:brightness-110 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition cursor-pointer">
+                <span>🛡️ ตั้งการ์ด (Guard)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Remote Item Action Trigger (Unlocks when Team Answers Correctly on Main Screen) -->
+          <div id="ctrl-item-panel" class="p-3.5 rounded-2xl bg-obsidian/95 border border-gold/45">
+            <div class="text-xs font-bold text-goldLight mb-1">💼 แผงสั่งใช้ไอเท็ม (Item Action Trigger)</div>
+            <div id="ctrl-item-locked-msg" class="text-xs text-parchment/75">
+              ⏳ รอทีมของคุณตอบคำถามบนจอโปรเจกเตอร์ถูกต้อง เพื่อปลดล็อกปุ่มกดใช้ไอเท็มจากมือถือ!
+            </div>
+
+            <div id="ctrl-item-active-box" class="hidden space-y-2.5 mt-2">
+              <div class="p-2.5 rounded-xl bg-velvet/90 border border-gold text-center">
+                <div id="ctrl-item-title" class="text-base font-extrabold text-goldLight">🔫 ปืนกลทอมมี่</div>
+                <div id="ctrl-item-desc" class="text-[11px] text-parchment/90">เลือกเป้าหมายด้านล่างแล้วกดปล่อย Action!</div>
+              </div>
+              <div id="ctrl-item-targets" class="grid grid-cols-1 gap-1.5 max-h-36 overflow-y-auto mafia-scroll">
+                <!-- Populated dynamically with opponent buttons -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-gold/25 flex items-center justify-between text-[11px] text-parchment/70">
+          <span id="ctrl-action-feedback" class="text-emerald-300 font-semibold">พร้อมรับคำสั่ง Action!</span>
+          <button type="button" onclick="StudentStudio.leaveRoom()" class="text-red-300 underline cursor-pointer">
+            ออกจากห้อง
+          </button>
+        </div>
+      </section>
+
+      <div class="hidden lg:flex lg:col-span-7 flex-col justify-end items-center pb-2 pointer-events-none">
+        <div class="px-4 py-1.5 rounded-full bg-obsidian/85 border border-gold/60 text-xs text-goldLight shadow-lg">
+          🎮 จอยควบคุมนักเรียน (ดูโจทย์และเวทีการแข่งขันหลักได้ที่จอโปรเจกเตอร์)
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 0: FULLSCREEN QR CODE PROJECTOR OVERLAY                         -->
+  <!-- ===================================================================== -->
+  <div id="qr-projector-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="deco-panel w-full max-w-md rounded-3xl p-6 text-center relative">
+      <div class="text-xs font-bold uppercase tracking-widest text-goldLight mb-1">SCAN TO JOIN CLASSROOM</div>
+      <h2 class="text-2xl sm:text-3xl font-extrabold gold-gradient-text mb-3">สแกน QR Code เข้าห้องเรียน</h2>
+
+      <div class="w-60 h-60 sm:w-64 sm:h-64 mx-auto rounded-2xl bg-obsidian border-4 border-gold p-3 shadow-2xl">
+        <div id="modal-qr-container" class="w-full h-full"></div>
+      </div>
+
+      <div class="mt-4 p-3 rounded-2xl bg-obsidian/90 border border-gold/60">
+        <div class="text-xs text-goldLight">หรือเปิดโหมดนักเรียนแล้วกรอกรหัสห้อง</div>
+        <div id="modal-room-code" class="font-mono text-4xl font-black tracking-[0.25em] text-white mt-0.5">
+          ------
+        </div>
+      </div>
+
+      <button type="button" onclick="RoomSync.closeQRProjectorModal()"
+        class="mt-4 w-full py-3 rounded-2xl btn-mafia-gold font-extrabold text-base cursor-pointer">
+        ปิดหน้าต่าง QR Code
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- SCREEN 2: ACTIVE GAMEPLAY HUD                                         -->
+  <!-- ===================================================================== -->
+  <div id="gameplay-hud" class="hidden fixed inset-0 z-20 pointer-events-none flex flex-col justify-between pt-14 pb-3 px-3 sm:px-4">
+    <!-- Top Status Bar -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pointer-events-auto">
+      <div class="deco-panel px-4 py-2 rounded-2xl flex items-center gap-3">
+        <div>
+          <div class="font-deco text-sm sm:text-base font-bold gold-gradient-text leading-none">Will you survive?</div>
+          <div class="text-[11px] text-parchment/80 mt-0.5">
+            ข้อที่ <span id="hud-q-index" class="text-goldLight font-bold">1</span> • ระดับ: <span id="hud-diff-label" class="text-goldLight font-semibold">ง่ายมาก</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="hud-turn-banner" class="deco-panel px-4 sm:px-6 py-2 rounded-2xl border-2 border-gold flex items-center gap-3 shadow-xl">
+        <span id="hud-turn-dot" class="w-4 h-4 rounded-full border border-white shadow"></span>
+        <div>
+          <div class="text-[10px] uppercase tracking-wider text-goldLight">เทิร์นปัจจุบัน (Active Turn)</div>
+          <div id="hud-turn-team" class="text-sm sm:text-lg font-extrabold text-white">ชื่อทีม</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <div class="deco-panel px-3.5 py-2 rounded-2xl text-center">
+          <div class="text-[10px] text-goldLight">เวลาเกมคงเหลือ</div>
+          <div id="hud-total-timer" class="text-sm sm:text-base font-extrabold font-mono text-white">25:00</div>
+        </div>
+        <button onclick="GameManager.endGameEarly()"
+          class="deco-panel px-3 py-2 rounded-2xl text-xs font-bold text-amber-300 hover:bg-velvet transition cursor-pointer">
+          🏆 สรุปผล
+        </button>
+      </div>
+    </div>
+
+    <!-- Center Open Question CTA -->
+    <div id="hud-center-prompt" class="self-center my-auto pointer-events-auto flex flex-col items-center gap-2.5">
+      <div class="px-4 py-1.5 rounded-full bg-obsidian/85 border border-gold/70 text-xs text-goldLight shadow-lg">
+        💡 คลิกตัวละครบนเวทีหรือป้ายทีมด้านล่างเพื่อเปลี่ยนทีมตอบได้
+      </div>
+      <button onclick="QuizManager.presentQuestion()"
+        class="btn-mafia-gold px-7 py-4 rounded-2xl font-extrabold text-lg sm:text-2xl flex items-center gap-3 shadow-2xl cursor-pointer">
+        <span>🃏 เปิดการ์ดคำถาม UI Design</span>
+      </button>
+    </div>
+
+    <!-- Bottom Team Status Bar -->
+    <div id="hud-team-cards" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-8 gap-2 pointer-events-auto">
+      <!-- Populated dynamically -->
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: QUESTION CHALLENGE MODAL (SHORT & EASY TO READ)              -->
+  <!-- ===================================================================== -->
+  <div id="question-modal" class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="deco-panel w-full max-w-3xl rounded-3xl p-4 sm:p-7 relative overflow-hidden">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gold/40 pb-3 mb-4">
+        <div class="flex items-center gap-3">
+          <span id="q-team-badge" class="w-5 h-5 rounded-full border-2 border-white"></span>
+          <div>
+            <div class="text-xs text-goldLight">ทีมที่กำลังตอบคำถาม</div>
+            <div id="q-team-name" class="text-base sm:text-xl font-extrabold text-white">ชื่อทีม</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span id="q-topic-badge" class="px-3 py-1 rounded-full bg-velvet border border-gold text-xs font-semibold text-goldLight">
+            หมวด
+          </span>
+          <span id="q-diff-badge" class="px-3 py-1 rounded-full bg-obsidian border border-gold/60 text-xs font-semibold text-white">
+            ระดับ
+          </span>
+        </div>
+
+        <div id="q-timer-box" class="px-4 py-1.5 rounded-2xl bg-velvet border-2 border-gold flex items-center gap-2">
+          <span class="text-lg">⏱️</span>
+          <span id="q-timer-text" class="text-xl sm:text-2xl font-black font-mono text-white">15</span>
+          <span class="text-xs text-goldLight">วิ</span>
+        </div>
+      </div>
+
+      <!-- Concise Question Text -->
+      <div class="mb-5">
+        <h3 id="q-question-text" class="text-xl sm:text-2xl font-bold text-parchment leading-snug">
+          คำถาม...
+        </h3>
+      </div>
+
+      <!-- 4 Short Balanced Choices -->
+      <div id="q-choices-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Wrong / Timeout Feedback Bar -->
+      <div id="q-feedback-bar" class="hidden mt-4 p-3.5 rounded-2xl bg-obsidian/95 border border-gold text-sm text-parchment flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div id="q-feedback-text" class="font-medium"></div>
+        <button onclick="QuizManager.closeQuestionAfterWrong()"
+          class="btn-mafia-crimson px-5 py-2 rounded-xl font-bold text-sm whitespace-nowrap cursor-pointer">
+          ดำเนินการต่อ ➔
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: MAFIA BRIEFCASE ITEM DRAW & TARGET SELECTOR                  -->
+  <!-- ===================================================================== -->
+  <div id="briefcase-modal" class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="deco-panel w-full max-w-2xl rounded-3xl p-5 sm:p-7 text-center relative">
+      <div class="inline-block px-4 py-1 rounded-full bg-emerald-900/85 border border-emerald-400 text-emerald-200 text-xs sm:text-sm font-bold mb-2">
+        ✅ ตอบถูกต้อง! รักษาหัวใจไว้ได้สำเร็จ
+      </div>
+      <h2 class="text-2xl sm:text-3xl font-extrabold gold-gradient-text mb-1">
+        กระเป๋าลับมาเฟีย (Mafia Briefcase)
+      </h2>
+      <p id="briefcase-subtitle" class="text-sm text-parchment/85 mb-4">
+        คลิกเปิดกระเป๋าเพื่อสุ่มรับไอเท็มพิเศษ!
+      </p>
+
+      <!-- Closed Briefcase -->
+      <div id="briefcase-closed-view" class="py-3 flex flex-col items-center">
+        <button onclick="ItemManager.openBriefcase()" class="animate-briefcase group cursor-pointer focus:outline-none">
+          <svg viewBox="0 0 260 200" class="w-48 h-36 sm:w-60 sm:h-44 drop-shadow-[0_16px_28px_rgba(212,175,55,0.45)] group-hover:scale-105 transition">
+            <defs>
+              <linearGradient id="caseLeather" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#5C1320" />
+                <stop offset="100%" stop-color="#29060D" />
+              </linearGradient>
+              <linearGradient id="caseGold" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#FFF2B2" />
+                <stop offset="50%" stop-color="#D4AF37" />
+                <stop offset="100%" stop-color="#9E7918" />
+              </linearGradient>
+            </defs>
+            <path d="M92,48 L92,26 Q92,16 102,16 L158,16 Q168,16 168,26 L168,48" fill="none" stroke="url(#caseGold)" stroke-width="10" stroke-linecap="round" />
+            <rect x="24" y="46" width="212" height="132" rx="18" fill="url(#caseLeather)" stroke="url(#caseGold)" stroke-width="5" />
+            <path d="M24,96 L236,96" stroke="url(#caseGold)" stroke-width="4" />
+            <rect x="64" y="46" width="16" height="132" fill="url(#caseGold)" opacity="0.85" />
+            <rect x="180" y="46" width="16" height="132" fill="url(#caseGold)" opacity="0.85" />
+            <rect x="59" y="84" width="26" height="24" rx="5" fill="#FFF2B2" stroke="#7A0C1E" stroke-width="2" />
+            <rect x="175" y="84" width="26" height="24" rx="5" fill="#FFF2B2" stroke="#7A0C1E" stroke-width="2" />
+            <circle cx="130" cy="134" r="24" fill="#180A0E" stroke="url(#caseGold)" stroke-width="3" />
+            <text x="130" y="142" text-anchor="middle" fill="#F7E08B" font-size="22" font-weight="bold">?</text>
+          </svg>
+        </button>
+        <button onclick="ItemManager.openBriefcase()" class="mt-3 btn-mafia-gold px-7 py-3 rounded-2xl font-extrabold text-base sm:text-lg cursor-pointer">
+          💼 เปิดกระเป๋ามาเฟีย!
+        </button>
+      </div>
+
+      <!-- Revealed Item & Target Selection -->
+      <div id="briefcase-revealed-view" class="hidden flex flex-col items-center">
+        <div class="w-full max-w-md p-4 rounded-2xl bg-obsidian/90 border-2 border-gold mb-4 shadow-xl">
+          <div id="revealed-item-svg" class="w-24 h-24 mx-auto mb-2 flex items-center justify-center"></div>
+          <h3 id="revealed-item-name" class="text-xl sm:text-2xl font-extrabold text-goldLight">ชื่อไอเท็ม</h3>
+          <p id="revealed-item-desc" class="text-xs sm:text-sm text-parchment/90 mt-1">คำอธิบาย</p>
+        </div>
+
+        <div class="w-full">
+          <div id="target-prompt-label" class="text-sm font-bold text-goldLight mb-2.5">
+            🎯 เลือกทีมเป้าหมาย:
+          </div>
+          <div id="target-buttons-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-52 overflow-y-auto mafia-scroll p-1">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: MAFIA NEWSPAPER / WANTED CARD ACTION POPUP                   -->
+  <!-- ===================================================================== -->
+  <div id="newspaper-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="newspaper-card" class="deco-card-cream w-full max-w-xl rounded-2xl p-5 sm:p-7 relative text-center overflow-hidden">
+      <div class="border-b-4 border-double border-[#2B1B17] pb-2 mb-3">
+        <div class="flex items-center justify-between text-[10px] sm:text-xs font-bold uppercase tracking-widest text-[#7A0C1E]">
+          <span>THE DESIGN MAFIA GAZETTE</span>
+          <span>BREAKING NEWS</span>
+          <span>VIP LOUNGE</span>
+        </div>
+        <h2 class="font-deco text-2xl sm:text-3xl font-black text-[#1A1110] tracking-tight mt-1">
+          MAFIA ACTION REPORT!
+        </h2>
+      </div>
+
+      <div class="relative my-3 py-3 px-4 rounded-xl bg-[#EFE0B9] border-2 border-[#8C6D3F] flex flex-col items-center justify-center">
+        <div id="news-icon-container" class="w-24 h-24 flex items-center justify-center"></div>
+        <div id="news-stamp" class="animate-stamp absolute top-2 right-3 px-3 py-1 border-4 border-[#9E1122] text-[#9E1122] font-black text-xs sm:text-sm uppercase tracking-wider rounded">
+          CONFIRMED
+        </div>
+      </div>
+
+      <h3 id="news-headline" class="text-lg sm:text-2xl font-extrabold text-[#1A1110] leading-snug mb-2">
+        พาดหัวข่าว
+      </h3>
+      <p id="news-subtext" class="text-xs sm:text-sm font-medium text-[#4A3831] mb-5">
+        รายละเอียด
+      </p>
+
+      <button onclick="NewsPopup.close()"
+        class="btn-mafia-crimson px-8 py-3 rounded-xl font-bold text-base sm:text-lg cursor-pointer">
+        รับทราบข่าวสาร (ดำเนินการต่อ) ➔
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- SCREEN 3: 2.5D GOLDEN PODIUM VICTORY CELEBRATION                      -->
+  <!-- ===================================================================== -->
+  <div id="victory-screen" class="hidden fixed inset-0 z-40 pointer-events-none flex flex-col justify-between pt-14 pb-4 px-4 sm:px-6">
+    <div class="text-center pointer-events-auto">
+      <div class="inline-block px-5 py-1 rounded-full bg-velvet border border-gold text-goldLight text-xs sm:text-sm font-bold tracking-widest uppercase mb-1">
+        👑 GRAND CHAMPION OF DESIGN MAFIA 👑
+      </div>
+      <h1 class="font-deco text-3xl sm:text-5xl font-black gold-gradient-text">
+        SURVIVORS ON THE PODIUM!
+      </h1>
+      <p id="victory-winner-subtitle" class="text-base sm:text-xl font-bold text-white mt-1 drop-shadow">
+        ขอแสดงความยินดีกับผู้ชนะ!
+      </p>
+    </div>
+
+    <div class="deco-panel max-w-4xl w-full mx-auto rounded-3xl p-4 sm:p-5 pointer-events-auto">
+      <h3 class="text-sm sm:text-base font-bold text-goldLight mb-3 text-center">🏆 สรุปอันดับความอยู่รอดประจำห้องเรียน</h3>
+      <div id="victory-standings" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-4">
+      </div>
+      <div class="flex justify-center gap-3">
+        <button onclick="GameManager.returnToLobby()"
+          class="btn-mafia-gold px-7 py-3 rounded-2xl font-extrabold text-base cursor-pointer">
+          🔄 กลับสู่หน้า Lobby เล่นรอบใหม่
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT ENGINE                                                     -->
+  <!-- ===================================================================== -->
+  <script>
+    /**
+     * =========================================================================
+     * 1. HIGH-TENSION THRILLING MAFIA SHOWDOWN AUDIO ENGINE (D-PHRYGIAN / MINOR)
+     *    138 BPM Driving Ostinato + Heartbeat Kick + Metallic Snare + Brass Stabs
+     * =========================================================================
+     */
+    const SoundEngine = (() => {
+      let ctx = null;
+      let isMuted = false;
+      let bgmTimer = null;
+      let stepIndex = 0;
+      let isBgmRunning = false;
+      let urgencyMode = false; // Escalates tempo & intensity during question countdown
+
+      // D Phrygian / Harmonic Minor thrilling mafia showdown bass riff (Hz)
+      const tensionBass = [
+        73.42, 73.42, 77.78, 73.42, // D2 D2 Eb2 D2
+        87.31, 77.78, 73.42, 65.41, // F2 Eb2 D2 C2
+        73.42, 73.42, 110.00, 116.54, // D2 D2 A2 Bb2
+        110.00, 87.31, 77.78, 73.42  // A2 F2 Eb2 D2
+      ];
+
+      // Dramatic staccato brass/synth stabs on key accents
+      const stabs = {
+        0: [293.66, 349.23, 440.00], // Dm
+        6: [311.13, 392.00, 466.16], // Eb
+        10: [220.00, 277.18, 329.63], // A7 tension!
+        14: [311.13, 349.23, 440.00]  // Tension resolve
+      };
+
+      function ensureCtx() {
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          ctx = new AudioCtx();
+        }
+        if (ctx.state === 'suspended') {
+          ctx.resume();
+        }
+      }
+
+      function playHeartbeatKick(time, heavy = false) {
+        if (isMuted || !ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(heavy ? 125 : 95, time);
+        osc.frequency.exponentialRampToValueAtTime(34, time + 0.14);
+
+        gain.gain.setValueAtTime(heavy ? 0.28 : 0.18, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.15);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(time);
+        osc.stop(time + 0.16);
+      }
+
+      function playTensionBass(freq, time, dur) {
+        if (isMuted || !ctx) return;
+        const osc = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(freq, time);
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(urgencyMode ? 680 : 440, time);
+        filter.frequency.exponentialRampToValueAtTime(160, time + dur);
+
+        gain.gain.setValueAtTime(0.11, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(time);
+        osc.stop(time + dur + 0.01);
+      }
+
+      function playDramaticStab(freqs, time) {
+        if (isMuted || !ctx) return;
+        freqs.forEach(f => {
+          const osc = ctx.createOscillator();
+          const filter = ctx.createBiquadFilter();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(f, time);
+
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(1100, time);
+
+          gain.gain.setValueAtTime(0.036, time);
+          gain.gain.exponentialRampToValueAtTime(0.0008, time + 0.18);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(time);
+          osc.stop(time + 0.19);
+        });
+      }
+
+      function playMetallicTick(time, accent) {
+        if (isMuted || !ctx) return;
+        const len = Math.floor(ctx.sampleRate * 0.035);
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.35));
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'highpass';
+        filter.frequency.setValueAtTime(accent ? 4500 : 8000, time);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(accent ? 0.045 : 0.02, time);
+        gain.gain.exponentialRampToValueAtTime(0.0005, time + 0.035);
+
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        src.start(time);
+      }
+
+      function scheduleLoop() {
+        if (!isBgmRunning) return;
+        const intervalMs = urgencyMode ? 165 : 215; // ~138 BPM normal, ~180 BPM intense countdown!
+        if (!isMuted && ctx) {
+          const now = ctx.currentTime;
+          const step = stepIndex % 16;
+
+          // Driving bass ostinato
+          playTensionBass(tensionBass[step], now, intervalMs / 1000 * 0.9);
+
+          // Heartbeat double-thump kick on beats 0, 2, 8, 10
+          if (step === 0 || step === 8) playHeartbeatKick(now, true);
+          if (step === 2 || step === 10) playHeartbeatKick(now, false);
+
+          // Crisp tension hi-hat / snare
+          playMetallicTick(now, step % 4 === 2);
+
+          // Orchestral/Brass stabs
+          if (stabs[step]) {
+            playDramaticStab(stabs[step], now);
+          }
+          stepIndex++;
+        }
+        bgmTimer = setTimeout(scheduleLoop, intervalMs);
+      }
+
+      function startBGM() {
+        ensureCtx();
+        if (isBgmRunning) return;
+        isBgmRunning = true;
+        stepIndex = 0;
+        scheduleLoop();
+      }
+
+      function setUrgency(flag) {
+        urgencyMode = flag;
+      }
+
+      function toggleMute() {
+        ensureCtx();
+        isMuted = !isMuted;
+        const icon = document.getElementById('audio-icon');
+        const label = document.getElementById('audio-label');
+        if (isMuted) {
+          icon.textContent = '🔇';
+          label.textContent = 'เพลงลุ้นระทึก: ปิด';
+        } else {
+          icon.textContent = '🔊';
+          label.textContent = 'เพลงลุ้นระทึก: เปิด';
+          if (!isBgmRunning) startBGM();
+          playClick();
+        }
+      }
+
+      function playClick() {
+        ensureCtx();
+        if (isMuted) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(740, now);
+        osc.frequency.exponentialRampToValueAtTime(1100, now + 0.055);
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.065);
+      }
+
+      function playTick(urgent = false) {
+        ensureCtx();
+        if (isMuted) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = urgent ? 'sawtooth' : 'triangle';
+        osc.frequency.setValueAtTime(urgent ? 1180 : 780, now);
+        gain.gain.setValueAtTime(urgent ? 0.13 : 0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.085);
+      }
+
+      function playCorrect() {
+        ensureCtx();
+        if (isMuted) return;
+        [587.33, 739.99, 880.00, 1174.66].forEach((f, idx) => {
+          const now = ctx.currentTime + idx * 0.075;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, now);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.34);
+        });
+      }
+
+      function playWrong() {
+        ensureCtx();
+        if (isMuted) return;
+        const now = ctx.currentTime;
+        [185, 138.59].forEach((f, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(f, now + i * 0.15);
+          gain.gain.setValueAtTime(0.16, now + i * 0.15);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.15 + 0.28);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.15);
+          osc.stop(now + i * 0.15 + 0.3);
+        });
+      }
+
+      function playHeal() {
+        ensureCtx();
+        if (isMuted) return;
+        [587.33, 739.99, 880.00, 1174.66].forEach((f, i) => {
+          const t = ctx.currentTime + i * 0.065;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, t);
+          gain.gain.setValueAtTime(0.15, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.3);
+        });
+      }
+
+      function playGun() {
+        ensureCtx();
+        if (isMuted) return;
+        const now = ctx.currentTime;
+        const bufferSize = Math.floor(ctx.sampleRate * 0.24);
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.035));
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.38, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+        noise.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start(now);
+
+        const osc = ctx.createOscillator();
+        const oGain = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.exponentialRampToValueAtTime(42, now + 0.17);
+        oGain.gain.setValueAtTime(0.3, now);
+        oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        osc.connect(oGain);
+        oGain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.19);
+      }
+
+      function playPoison() {
+        ensureCtx();
+        if (isMuted) return;
+        for (let i = 0; i < 6; i++) {
+          const t = ctx.currentTime + i * 0.07;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          const base = 290 + i * 70;
+          osc.frequency.setValueAtTime(base, t);
+          osc.frequency.exponentialRampToValueAtTime(base * 1.7, t + 0.065);
+          gain.gain.setValueAtTime(0.15, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.075);
+        }
+      }
+
+      function playBomb() {
+        ensureCtx();
+        if (isMuted) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const oGain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(150, now);
+        osc.frequency.exponentialRampToValueAtTime(22, now + 0.8);
+        oGain.gain.setValueAtTime(0.48, now);
+        oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.82);
+        osc.connect(oGain);
+        oGain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.85);
+
+        const bufferSize = Math.floor(ctx.sampleRate * 0.85);
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.24));
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(720, now);
+        const nGain = ctx.createGain();
+        nGain.gain.setValueAtTime(0.45, now);
+        nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.82);
+        noise.connect(filter);
+        filter.connect(nGain);
+        nGain.connect(ctx.destination);
+        noise.start(now);
+      }
+
+      function playVictory() {
+        ensureCtx();
+        if (isMuted) return;
+        const fanfare = [
+          { f: 587.33, t: 0, d: 0.14 },
+          { f: 587.33, t: 0.15, d: 0.14 },
+          { f: 587.33, t: 0.30, d: 0.14 },
+          { f: 739.99, t: 0.46, d: 0.35 },
+          { f: 659.25, t: 0.84, d: 0.22 },
+          { f: 739.99, t: 1.08, d: 0.22 },
+          { f: 880.00, t: 1.32, d: 0.65 }
+        ];
+        fanfare.forEach(n => {
+          const start = ctx.currentTime + n.t;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(n.f, start);
+          gain.gain.setValueAtTime(0.22, start);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + n.d);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + n.d + 0.02);
+        });
+      }
+
+      return {
+        startBGM,
+        setUrgency,
+        toggleMute,
+        playClick,
+        playTick,
+        playCorrect,
+        playWrong,
+        playHeal,
+        playGun,
+        playPoison,
+        playBomb,
+        playVictory
+      };
+    })();
+
+    /**
+     * =========================================================================
+     * 2. INLINE SVG ITEM ILLUSTRATIONS (ZERO EXTERNAL URLS)
+     * =========================================================================
+     */
+    const SVGAssets = {
+      heart: `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow">
+          <defs>
+            <radialGradient id="heartGrad" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#FF9EB5" />
+              <stop offset="45%" stop-color="#E11D48" />
+              <stop offset="100%" stop-color="#881337" />
+            </radialGradient>
+          </defs>
+          <circle cx="60" cy="60" r="52" fill="#2A0912" stroke="#D4AF37" stroke-width="4" />
+          <path d="M60,94 C60,94 22,68 22,44 C22,31 32,22 44,22 C52,22 57,26 60,32 C63,26 68,22 76,22 C88,22 98,31 98,44 C98,68 60,94 60,94 Z"
+            fill="url(#heartGrad)" stroke="#FFF2BE" stroke-width="3" />
+          <path d="M35,38 Q42,30 50,34" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" opacity="0.85" />
+        </svg>`,
+      gun: `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow">
+          <circle cx="60" cy="60" r="52" fill="#1F1912" stroke="#D4AF37" stroke-width="4" />
+          <g transform="translate(16, 28)">
+            <rect x="18" y="16" width="66" height="18" rx="4" fill="#D4AF37" stroke="#FFF2BE" stroke-width="2" />
+            <rect x="76" y="12" width="12" height="8" rx="2" fill="#FFF2BE" />
+            <rect x="30" y="34" width="24" height="14" rx="3" fill="#8C6214" />
+            <path d="M16,32 L34,32 L26,64 L10,60 Z" fill="#5C1320" stroke="#D4AF37" stroke-width="2.5" />
+            <circle cx="44" cy="40" r="6" fill="none" stroke="#D4AF37" stroke-width="2.5" />
+          </g>
+        </svg>`,
+      poison: `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow">
+          <circle cx="60" cy="60" r="52" fill="#142214" stroke="#D4AF37" stroke-width="4" />
+          <rect x="50" y="18" width="20" height="12" rx="3" fill="#B4833E" stroke="#FFF2BE" stroke-width="2" />
+          <rect x="46" y="28" width="28" height="10" rx="4" fill="#D4AF37" />
+          <circle cx="60" cy="68" r="30" fill="#10B981" stroke="#A7F3D0" stroke-width="3" />
+          <path d="M33,68 A27,27 0 0,0 87,68 Z" fill="#047857" />
+          <circle cx="52" cy="58" r="4" fill="#D1FAE5" opacity="0.85" />
+          <circle cx="67" cy="64" r="3" fill="#D1FAE5" opacity="0.85" />
+          <circle cx="58" cy="76" r="5" fill="#A7F3D0" opacity="0.7" />
+        </svg>`,
+      bomb: `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow">
+          <circle cx="60" cy="60" r="52" fill="#290D09" stroke="#D4AF37" stroke-width="4" />
+          <path d="M68,34 Q78,20 90,22" fill="none" stroke="#D4AF37" stroke-width="4" stroke-linecap="round" />
+          <circle cx="92" cy="22" r="6" fill="#FBBF24" />
+          <circle cx="92" cy="22" r="3" fill="#FFFFFF" />
+          <rect x="51" y="30" width="18" height="10" rx="2" fill="#52525B" stroke="#D4AF37" stroke-width="2" />
+          <circle cx="60" cy="68" r="30" fill="#18181B" stroke="#F59E0B" stroke-width="3" />
+          <path d="M44,54 A20,20 0 0,1 62,46" fill="none" stroke="#71717A" stroke-width="4" stroke-linecap="round" />
+          <text x="60" y="75" text-anchor="middle" fill="#EF4444" font-size="20" font-weight="bold">☠</text>
+        </svg>`
+    };
+
+    /**
+     * =========================================================================
+     * 3. CHARACTER ARCHETYPES, COLORS & STRICT SYLLABUS-ONLY QUESTION BANK
+     *    (34 Short, Crystal-Clear Questions Derived Strictly From Provided Text)
+     * =========================================================================
+     */
+    const CHARACTER_TYPES = [
+      { id: 'human',   icon: '🎩', name: 'คน (เจ้าพ่อดีไซน์)' },
+      { id: 'animal',  icon: '🐱', name: 'สัตว์ (บอสแมวเหมียว)' },
+      { id: 'demon',   icon: '😈', name: 'ปีศาจ (ปีศาจพิกเซล)' },
+      { id: 'spirit',  icon: '🧚', name: 'ภูติ (ภูติเลย์เอาต์)' },
+      { id: 'ghost',   icon: '👻', name: 'ผี (ผีมาเฟีย)' },
+      { id: 'robot',   icon: '🤖', name: 'หุ่นยนต์ (หุ่นยนต์ UI)' },
+      { id: 'dragon',  icon: '🐉', name: 'มังกร (มังกรน้อย)' },
+      { id: 'vampire', icon: '🧛', name: 'แวมไพร์ (แวมไพร์จิ๋ว)' }
+    ];
+
+    const TEAM_COLORS = [
+      { name: 'แดงทับทิม',   hex: '#E11D48' },
+      { name: 'ทองคำหรู',    hex: '#F59E0B' },
+      { name: 'เขียวมรกต',   hex: '#10B981' },
+      { name: 'น้ำเงินไพลิน', hex: '#3B82F6' },
+      { name: 'ม่วงอเมทิสต์', hex: '#A855F7' },
+      { name: 'ชมพูโรสโกลด์', hex: '#EC4899' },
+      { name: 'ฟ้าเทอร์ควอยซ์', hex: '#06B6D4' },
+      { name: 'ส้มอำพัน',    hex: '#F97316' }
+    ];
+
+    // 34 Short, Easy-to-Read Questions Strictly Matching Provided Syllabus Content
+    const QUESTION_BANK = [
+      // ==================== EASY - ง่ายมาก (12 ข้อ) ====================
+      {
+        diff: 'easy',
+        topic: 'องค์ประกอบหลักของหน้าจอ',
+        q: 'แถบด้านบนสุดที่แสดงเวลาและแบตเตอรี่คือส่วนใด?',
+        choices: ['Status Bar', 'App Bar', 'Bottom Area', 'Main Content'],
+        answer: 0,
+        tip: 'Status Bar คือแถบแสดงสถานะอุปกรณ์ เช่น เวลา แบตเตอรี่ และเครือข่าย'
+      },
+      {
+        diff: 'easy',
+        topic: 'องค์ประกอบหลักของหน้าจอ',
+        q: 'ส่วนบนของแอปที่ใช้แสดงชื่อหน้าจอและปุ่มย้อนกลับคืออะไร?',
+        choices: ['App Bar', 'Status Bar', 'Bottom Area', 'Input Field'],
+        answer: 0,
+        tip: 'App Bar / Top Navigation อยู่ด้านบนของแอป ใช้แสดงชื่อหน้าจอและปุ่มย้อนกลับ'
+      },
+      {
+        diff: 'easy',
+        topic: 'องค์ประกอบหลักของหน้าจอ',
+        q: 'พื้นที่หลักที่ใช้แสดงรายการสินค้าหรือรายละเอียดข้อมูลคือส่วนใด?',
+        choices: ['Main Content Area', 'Status Bar', 'Navigation Rail', 'Action Button'],
+        answer: 0,
+        tip: 'Main Content Area คือพื้นที่แสดงเนื้อหาหลัก เช่น รายการสินค้า รูปภาพ หรือแบบฟอร์ม'
+      },
+      {
+        diff: 'easy',
+        topic: 'องค์ประกอบหลักของหน้าจอ',
+        q: 'ข้อใดเป็นส่วนประกอบสำหรับรับข้อมูล (Input Components)?',
+        choices: ['ช่องกรอกข้อความ', 'แถบแสดงแบตเตอรี่', 'ปุ่มย้อนกลับหน้าจอ', 'ไอคอนรูปถังขยะ'],
+        answer: 0,
+        tip: 'Input Components ได้แก่ ช่องข้อความ ช่องตัวเลข ช่องเลือกวันที่ และรายการตัวเลือก'
+      },
+      {
+        diff: 'easy',
+        topic: '3.2 Typography',
+        q: 'หลักการเลือกใช้และจัดรูปแบบตัวอักษรบนหน้าจอเรียกว่าอะไร?',
+        choices: ['Typography', 'Navigation', 'Color Scheme', 'Visual Hierarchy'],
+        answer: 0,
+        tip: 'Typography คือหลักการเลือกใช้และจัดรูปแบบตัวอักษรให้อ่านง่ายและชัดเจน'
+      },
+      {
+        diff: 'easy',
+        topic: '3.2 Typography',
+        q: 'ข้อใดเป็นชื่อรูปแบบตัวอักษร (Font Family) ภาษาไทย?',
+        choices: ['Sarabun', 'Primary', 'Monochromatic', 'Outlined'],
+        answer: 0,
+        tip: 'ตัวอย่าง Font Family ในบทเรียน ได้แก่ Sarabun, Noto Sans Thai, Roboto และ SF Pro'
+      },
+      {
+        diff: 'easy',
+        topic: '3.2 Typography',
+        q: 'ขนาดตัวอักษรสำหรับเนื้อหาทั่วไป (Body) ควรอยู่ที่ประมาณเท่าใด?',
+        choices: ['16 px', '36 px', '12 px', '28 px'],
+        answer: 0,
+        tip: 'ขนาดตัวอย่างสำหรับ Body / เนื้อหาทั่วไป คือ 16 px'
+      },
+      {
+        diff: 'easy',
+        topic: '3.3 Button',
+        q: 'ปุ่มหลักที่ใช้คำสั่งสำคัญที่สุด เช่น ชำระเงิน เรียกว่าปุ่มอะไร?',
+        choices: ['Primary Button', 'Text Button', 'Outlined Button', 'Icon Button'],
+        answer: 0,
+        tip: 'Primary Button คือปุ่มหลักที่ใช้ดำเนินการสำคัญที่สุดในหน้าจอ'
+      },
+      {
+        diff: 'easy',
+        topic: '3.3 Button',
+        q: 'ปุ่มลอยวงกลมที่อยู่เหนือเนื้อหาสำหรับเพิ่มรายการใหม่คืออะไร?',
+        choices: ['Floating Action Button', 'Secondary Button', 'Navigation Drawer', 'Status Bar'],
+        answer: 0,
+        tip: 'Floating Action Button (FAB) คือปุ่มลอยเหนือเนื้อหาสำหรับคำสั่งหลักที่พบบ่อย'
+      },
+      {
+        diff: 'easy',
+        topic: '3.4 Navigation',
+        q: 'เมนูนำทางที่อยู่ด้านล่างของหน้าจอเรียกว่าอะไร?',
+        choices: ['Bottom Navigation', 'Navigation Drawer', 'Stack Navigation', 'Tab Navigation'],
+        answer: 0,
+        tip: 'Bottom Navigation คือเมนูนำทางที่อยู่บริเวณด้านล่างของหน้าจอ'
+      },
+      {
+        diff: 'easy',
+        topic: '3.5 Color Scheme',
+        q: 'ในชุดสีตามหน้าที่ สีเขียว (Semantic Color) มักใช้สื่อความหมายใด?',
+        choices: ['สำเร็จหรือปกติ', 'ข้อผิดพลาดอันตราย', 'คำเตือนเบื้องต้น', 'ข้อมูลรายละเอียด'],
+        answer: 0,
+        tip: 'Semantic Colors: สีเขียว = สำเร็จ/ปกติ, สีแดง = ผิดพลาด/อันตราย, เหลือง = คำเตือน'
+      },
+      {
+        diff: 'easy',
+        topic: '3.6 Icon & Symbol',
+        q: 'ไอคอนรูปแว่นขยายมักใช้สื่อความหมายถึงคำสั่งใด?',
+        choices: ['ค้นหาข้อมูล', 'ลบข้อมูลออก', 'ตั้งค่าระบบ', 'ตะกร้าสินค้า'],
+        answer: 0,
+        tip: 'แว่นขยาย = ค้นหา, บ้าน = หน้าหลัก, เฟือง = ตั้งค่า, ถังขยะ = ลบข้อมูล'
+      },
+
+      // ==================== MEDIUM - ปานกลาง (12 ข้อ) ====================
+      {
+        diff: 'medium',
+        topic: '3.2 Typography',
+        q: 'ขนาดตัวอักษรสำหรับหัวข้อหลัก (Heading) ควรอยู่ในช่วงใด?',
+        choices: ['22–26 px', '12–14 px', '28–36 px', '16–18 px'],
+        answer: 0,
+        tip: 'Display 28–36 px, Heading 22–26 px, Subheading 18–20 px, Body 16 px, Caption 12–14 px'
+      },
+      {
+        diff: 'medium',
+        topic: '3.2 Typography',
+        q: 'ขนาดตัวอักษรสำหรับคำอธิบายรอง (Caption) ควรอยู่ในช่วงใด?',
+        choices: ['12–14 px', '22–26 px', '18–20 px', '28–36 px'],
+        answer: 0,
+        tip: 'Caption / คำอธิบายรอง ควรมีขนาดประมาณ 12–14 px'
+      },
+      {
+        diff: 'medium',
+        topic: '3.2 Typography',
+        q: 'ข้อความทั่วไปบนหน้าจอนิยมจัดแนว (Text Alignment) แบบใดเพื่อให้อ่านต่อเนื่อง?',
+        choices: ['จัดชิดซ้าย', 'จัดชิดขวา', 'จัดกึ่งกลาง', 'จัดกระจายเต็ม'],
+        answer: 0,
+        tip: 'ข้อความทั่วไปนิยมจัดชิดซ้ายเพื่อให้อ่านต่อเนื่อง ส่วนตัวเลขเงินจัดชิดขวา'
+      },
+      {
+        diff: 'medium',
+        topic: '3.3 Button',
+        q: 'ระบบ Android แนะนำขนาดพื้นที่สัมผัสของปุ่มอย่างน้อยเท่าใด?',
+        choices: ['48 × 48 dp', '44 × 44 pt', '24 × 24 px', '16 × 16 dp'],
+        answer: 0,
+        tip: 'Android แนะนำพื้นที่สัมผัสอย่างน้อย 48 × 48 dp'
+      },
+      {
+        diff: 'medium',
+        topic: '3.3 Button',
+        q: 'ระบบ Apple แนะนำขนาด Hit Region สำหรับปุ่มทั่วไปอย่างน้อยเท่าใด?',
+        choices: ['44 × 44 pt', '48 × 48 dp', '24 × 24 px', '32 × 32 pt'],
+        answer: 0,
+        tip: 'Apple แนะนำ Hit Region อย่างน้อย 44 × 44 pt'
+      },
+      {
+        diff: 'medium',
+        topic: '3.4 Navigation',
+        q: 'แอปที่มีเมนูจำนวนมากควรใช้ระบบนำทาง (Navigation) รูปแบบใด?',
+        choices: ['Navigation Drawer', 'Bottom Navigation', 'Tab Navigation', 'Stack Navigation'],
+        answer: 0,
+        tip: 'Navigation Drawer เปิดจากด้านข้าง เหมาะกับแอปพลิเคชันที่มีเมนูจำนวนมาก'
+      },
+      {
+        diff: 'medium',
+        topic: '3.4 Navigation',
+        q: 'การแบ่งหมวดหมู่ภายในหน้าจอเดียว เช่น ทั้งหมด / กำลังทำ ควรใช้เมนูใด?',
+        choices: ['Tab Navigation', 'Bottom Navigation', 'Navigation Drawer', 'Navigation Rail'],
+        answer: 0,
+        tip: 'Tab Navigation ใช้แบ่งหมวดหมู่ย่อยภายในหน้าจอเดียวกัน'
+      },
+      {
+        diff: 'medium',
+        topic: '3.5 Color Scheme',
+        q: 'การจับคู่สีที่ใช้สีในตระกูลเดียวกันแต่ต่างความอ่อนเข้มเรียกว่าอะไร?',
+        choices: ['Monochromatic', 'Complementary', 'Analogous', 'Triadic'],
+        answer: 0,
+        tip: 'Monochromatic คือการใช้สีในตระกูลเดียวกันที่มีความอ่อนเข้มต่างกัน'
+      },
+      {
+        diff: 'medium',
+        topic: '3.5 Color Scheme',
+        q: 'การจับคู่สีที่ใช้สีที่อยู่ตรงข้ามกันบนวงล้อสีเรียกว่าอะไร?',
+        choices: ['Complementary', 'Monochromatic', 'Analogous', 'Triadic'],
+        answer: 0,
+        tip: 'Complementary คือการใช้สีคู่ตรงข้ามกันบนวงล้อสี'
+      },
+      {
+        diff: 'medium',
+        topic: '3.5 Color Scheme',
+        q: 'ตามเกณฑ์ WCAG 2.2 ระดับ AA ข้อความขนาดปกติต้องมีค่า Contrast อย่างน้อยเท่าใด?',
+        choices: ['4.5:1', '3:1', '2:1', '1.5:1'],
+        answer: 0,
+        tip: 'WCAG 2.2 ระดับ AA กำหนด Contrast Ratio ข้อความขนาดปกติอย่างน้อย 4.5:1'
+      },
+      {
+        diff: 'medium',
+        topic: '3.6 Icon & Symbol',
+        q: 'ระหว่าง Icon, Image และ Symbol สิ่งใดเน้นการแทนคำสั่งหรือการนำทาง?',
+        choices: ['Icon', 'Image', 'Symbol', 'Caption'],
+        answer: 0,
+        tip: 'Icon เน้นแทนคำสั่ง/การนำทาง, Image เน้นแสดงภาพเนื้อหา, Symbol เน้นสื่อสถานะ'
+      },
+      {
+        diff: 'medium',
+        topic: '3.7 Visual Hierarchy',
+        q: 'หลักการจัดลำดับความสำคัญขององค์ประกอบบนหน้าจอเรียกว่าอะไร?',
+        choices: ['Visual Hierarchy', 'Color Scheme', 'Typography', 'Scroll View'],
+        answer: 0,
+        tip: 'Visual Hierarchy คือหลักการจัดองค์ประกอบให้มีระดับความสำคัญแตกต่างกัน'
+      },
+
+      // ==================== HARD - ยาก (10 ข้อ) ====================
+      {
+        diff: 'hard',
+        topic: '3.2 Typography',
+        q: 'ข้อควรระวังสำคัญในการจัดวางข้อความภาษาไทยบนหน้าจอคืออะไร?',
+        choices: ['ไม่ให้กล่องแคบจนตัดสระ', 'ใช้ตัวหนาทุกคำในหน้าจอ', 'จัดข้อความชิดขวาทั้งหมด', 'ใช้ฟอนต์ขนาด 10 px เสมอ'],
+        answer: 0,
+        tip: 'ภาษาไทยมีสระและวรรณยุกต์บน-ล่าง ไม่ควรกำหนดความสูงกล่องแคบจนตัวอักษรถูกตัด'
+      },
+      {
+        diff: 'hard',
+        topic: '3.2 Typography',
+        q: 'เหตุใดจึงไม่ควรใช้ตัวหนา (Bold) กับทุกข้อความบนหน้าจอ?',
+        choices: ['ทำให้ลำดับข้อมูลไม่เด่น', 'ทำให้หน้าจอโหลดช้าลง', 'ทำให้สีข้อความเปลี่ยนไป', 'ทำให้ปุ่มกดทำงานไม่ได้'],
+        answer: 0,
+        tip: 'การใช้ตัวหนาทุกข้อความจะทำให้ความแตกต่างของลำดับข้อมูล (Hierarchy) ลดลง'
+      },
+      {
+        diff: 'hard',
+        topic: '3.3 Button',
+        q: 'ตามเกณฑ์ WCAG 2.2 ระดับ AA กำหนด Target Size ขั้นต่ำของปุ่มไว้ที่เท่าใด?',
+        choices: ['24 × 24 CSS px', '48 × 48 CSS px', '44 × 44 CSS px', '16 × 16 CSS px'],
+        answer: 0,
+        tip: 'WCAG 2.2 ระดับ AA กำหนดเกณฑ์ Target Size ขั้นต่ำ 24 × 24 CSS pixels'
+      },
+      {
+        diff: 'hard',
+        topic: '3.3 Button',
+        q: 'ข้อใดเป็นหลักการจัดวางปุ่มที่ถูกต้องเพื่อป้องกันความผิดพลาด?',
+        choices: ['แยกปุ่มลบห่างปุ่มบันทึก', 'วางปุ่มหลักหลายปุ่มติดกัน', 'ซ่อนสถานะปุ่มเมื่อถูกกด', 'ใช้ไอคอนอย่างเดียวทุกปุ่ม'],
+        answer: 0,
+        tip: 'ควรหลีกเลี่ยงการวางปุ่มลบไว้ใกล้กับปุ่มบันทึกโดยไม่มีระยะห่าง'
+      },
+      {
+        diff: 'hard',
+        topic: '3.5 Color Scheme',
+        q: 'เกณฑ์ WCAG 2.2 ระดับ AA ข้อความขนาดใหญ่ต้องมีค่า Contrast อย่างน้อยเท่าใด?',
+        choices: ['3:1', '4.5:1', '7:1', '2.5:1'],
+        answer: 0,
+        tip: 'ข้อความขนาดใหญ่ตามเกณฑ์ WCAG 2.2 ระดับ AA ต้องมีค่า Contrast อย่างน้อย 3:1'
+      },
+      {
+        diff: 'hard',
+        topic: '3.5 Color Scheme',
+        q: 'ข้อความขนาดใหญ่ตามเกณฑ์ Contrast ของ WCAG 2.2 หมายถึงขนาดใด?',
+        choices: ['18 pt ปกติ หรือ 14 pt หนา', '12 pt ปกติ หรือ 10 pt หนา', '14 pt ปกติ หรือ 12 pt หนา', '16 pt ปกติ หรือ 11 pt หนา'],
+        answer: 0,
+        tip: 'ข้อความขนาดใหญ่หมายถึงข้อความตั้งแต่ 18 pt แบบปกติ หรือ 14 pt แบบตัวหนาขึ้นไป'
+      },
+      {
+        diff: 'hard',
+        topic: '3.6 Icon & Symbol',
+        q: 'ความแตกต่างระหว่าง Symbol กับ Icon ตามเนื้อหาคือข้อใด?',
+        choices: ['Symbol สื่อสถานะและข้อมูล', 'Symbol ใช้แทนเมนูนำทาง', 'Symbol ใช้แสดงภาพสินค้า', 'Symbol ใช้รับข้อมูลตัวเลข'],
+        answer: 0,
+        tip: 'Symbol เน้นการสื่อความหมายหรือสถานะ เช่น เครื่องหมายถูก หรือเครื่องหมายเตือน'
+      },
+      {
+        diff: 'hard',
+        topic: '3.7 Visual Hierarchy',
+        q: 'ในหน้าจอบัญชีรายรับรายจ่าย สิ่งใดควรมี Visual Hierarchy เด่นที่สุด?',
+        choices: ['ยอดเงินคงเหลือ', 'รายการธุรกรรมเก่า', 'วันที่ทำรายการ', 'ปุ่มย้อนกลับ'],
+        answer: 0,
+        tip: 'หน้าจอรายรับรายจ่ายควรให้ยอดเงินคงเหลือเด่นที่สุด ตามด้วยรายรับ-รายจ่าย และรายการธุรกรรม'
+      },
+      {
+        diff: 'hard',
+        topic: '3.8 Screen Layout',
+        q: 'เมื่อเนื้อหามีความยาวเกินพื้นที่หน้าจอ ควรใช้วิธีจัดการตามข้อใด?',
+        choices: ['ใช้ Scroll View เลื่อนดู', 'ลดขนาดฟอนต์เหลือ 8 px', 'ตัดเนื้อหาส่วนล่างทิ้ง', 'บีบข้อความให้ซ้อนทับกัน'],
+        answer: 0,
+        tip: 'ควรใช้ Scroll View เมื่อเนื้อหามีความยาวเกินพื้นที่หน้าจอ'
+      },
+      {
+        diff: 'hard',
+        topic: '3.4 Navigation',
+        q: 'ระบบนำทางแนวตั้งที่เหมาะกับหน้าจอขนาดกลางหรือใหญ่คือข้อใด?',
+        choices: ['Navigation Rail', 'Bottom Navigation', 'Stack Navigation', 'Status Bar'],
+        answer: 0,
+        tip: 'Navigation Rail คือเมนูนำทางแนวตั้งที่เหมาะกับหน้าจอขนาดกลางหรือใหญ่'
+      }
+    ];
+
+    /**
+     * =========================================================================
+     * 4. HIGH-DETAIL 2.5D THREE.JS STAGE & 8 RICH MULTI-PART CHIBI MODELS
+     * =========================================================================
+     */
+    const Stage3D = (() => {
+      let scene, camera, renderer;
+      let characterSlots = [];
+      let particles = [];
+      let podiumGroup = null;
+      let isVictoryMode = false;
+      let clock = new THREE.Clock();
+
+      let isDragging = false;
+      let prevMouseX = 0;
+      let targetOrbitAngle = 0;
+      let currentOrbitAngle = 0;
+
+      const raycaster = new THREE.Raycaster();
+      const mouse = new THREE.Vector2();
+
+      function init() {
+        const container = document.getElementById('three-container');
+        scene = new THREE.Scene();
+
+        camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.set(0, 7.2, 16.5);
+        camera.lookAt(0, 1.1, 0);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        setupLights();
+        buildStageFloor();
+        setupEvents();
+        animate();
+      }
+
+      function setupLights() {
+        const ambient = new THREE.AmbientLight(0xfff1d6, 0.76);
+        scene.add(ambient);
+
+        const keyLight = new THREE.DirectionalLight(0xfff7e6, 1.2);
+        keyLight.position.set(6, 15, 10);
+        keyLight.castShadow = true;
+        keyLight.shadow.mapSize.width = 2048;
+        keyLight.shadow.mapSize.height = 2048;
+        const d = 12;
+        keyLight.shadow.camera.left = -d;
+        keyLight.shadow.camera.right = d;
+        keyLight.shadow.camera.top = d;
+        keyLight.shadow.camera.bottom = -d;
+        scene.add(keyLight);
+
+        const crimsonRim = new THREE.PointLight(0xff2a55, 0.95, 26);
+        crimsonRim.position.set(-9, 5, -4);
+        scene.add(crimsonRim);
+
+        const goldRim = new THREE.PointLight(0xffd75e, 0.95, 26);
+        goldRim.position.set(9, 5, -4);
+        scene.add(goldRim);
+      }
+
+      function buildStageFloor() {
+        const stageGroup = new THREE.Group();
+
+        const baseMesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(9.6, 10.2, 0.7, 64),
+          new THREE.MeshStandardMaterial({ color: 0x1a0b12, roughness: 0.35, metalness: 0.65 })
+        );
+        baseMesh.position.y = -0.35;
+        baseMesh.receiveShadow = true;
+        stageGroup.add(baseMesh);
+
+        const carpetMesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(9.1, 9.1, 0.08, 64),
+          new THREE.MeshStandardMaterial({ color: 0x6b0b1c, roughness: 0.78, metalness: 0.1 })
+        );
+        carpetMesh.position.y = 0.02;
+        carpetMesh.receiveShadow = true;
+        stageGroup.add(carpetMesh);
+
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.25, metalness: 0.85 });
+        const rimMesh = new THREE.Mesh(new THREE.TorusGeometry(9.2, 0.14, 16, 80), goldMat);
+        rimMesh.rotation.x = Math.PI / 2;
+        rimMesh.position.y = 0.06;
+        stageGroup.add(rimMesh);
+
+        const innerRim = new THREE.Mesh(new THREE.TorusGeometry(5.6, 0.06, 12, 64), goldMat);
+        innerRim.rotation.x = Math.PI / 2;
+        innerRim.position.y = 0.065;
+        stageGroup.add(innerRim);
+
+        scene.add(stageGroup);
+      }
+
+      function roundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      function createHUDSprite(team) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 160;
+        const ctx = canvas.getContext('2d');
+        const texture = new THREE.CanvasTexture(canvas);
+        texture.minFilter = THREE.LinearFilter;
+
+        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false }));
+        sprite.scale.set(3.2, 1.0, 1);
+
+        function update() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = team.eliminated ? 'rgba(20, 15, 18, 0.82)' : 'rgba(15, 11, 18, 0.92)';
+          roundRect(ctx, 24, 14, 464, 132, 32);
+          ctx.fill();
+
+          ctx.lineWidth = 7;
+          ctx.strokeStyle = team.eliminated ? '#555555' : team.color;
+          roundRect(ctx, 24, 14, 464, 132, 32);
+          ctx.stroke();
+
+          ctx.font = 'bold 34px "Kanit", "Prompt", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = team.eliminated ? '#9CA3AF' : '#FFF8E7';
+          const displayName = team.name.length > 16 ? team.name.slice(0, 15) + '…' : team.name;
+          ctx.fillText(displayName, 256, 64);
+
+          if (team.isPreviewOnly) {
+            ctx.font = 'bold 30px "Kanit", sans-serif';
+            ctx.fillStyle = '#FBE592';
+            ctx.fillText('✨ STUDENT STUDIO PREVIEW', 256, 116);
+          } else if (team.eliminated || team.hearts <= 0) {
+            ctx.font = 'bold 32px "Kanit", sans-serif';
+            ctx.fillStyle = '#EF4444';
+            ctx.fillText('💀 ถูกคัดออก (ELIMINATED)', 256, 116);
+          } else {
+            ctx.font = 'bold 34px "Kanit", sans-serif';
+            const heartsStr = '💖'.repeat(Math.min(team.hearts, 6));
+            ctx.fillText(`${heartsStr} (${team.hearts})`, 256, 118);
+          }
+          texture.needsUpdate = true;
+        }
+
+        update();
+        return { sprite, update };
+      }
+
+      /**
+       * Helper: Rich Expressive Chibi Face (Eyes, Catchlights, Eyebrows, Blush, Smile/Fangs)
+       */
+      function addDetailedFace(headGroup, zOffset = 0.68, opts = {}) {
+        const eyeColor = opts.eyeColor || 0x111111;
+        const browColor = opts.browColor || 0x271c19;
+        const eyeGeo = new THREE.SphereGeometry(0.115, 16, 16);
+        const eyeMat = new THREE.MeshStandardMaterial({ color: eyeColor, roughness: 0.12 });
+        const shineGeo = new THREE.SphereGeometry(0.042, 10, 10);
+        const shineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        const browGeo = new THREE.BoxGeometry(0.22, 0.045, 0.05);
+        const browMat = new THREE.MeshStandardMaterial({ color: browColor });
+
+        [-0.24, 0.24].forEach((x, idx) => {
+          const eye = new THREE.Mesh(eyeGeo, eyeMat);
+          eye.position.set(x, 0.03, zOffset);
+          headGroup.add(eye);
+
+          const shine = new THREE.Mesh(shineGeo, shineMat);
+          shine.position.set(x + 0.035, 0.07, zOffset + 0.085);
+          headGroup.add(shine);
+
+          const brow = new THREE.Mesh(browGeo, browMat);
+          brow.position.set(x, 0.21, zOffset + 0.02);
+          brow.rotation.z = opts.fierce ? (idx === 0 ? -0.28 : 0.28) : (idx === 0 ? 0.12 : -0.12);
+          headGroup.add(brow);
+        });
+
+        // Rosy Cheeks
+        const cheekGeo = new THREE.SphereGeometry(0.09, 12, 12);
+        const cheekMat = new THREE.MeshBasicMaterial({ color: 0xff6b95, transparent: true, opacity: 0.65 });
+        [-0.38, 0.38].forEach(x => {
+          const cheek = new THREE.Mesh(cheekGeo, cheekMat);
+          cheek.scale.set(1.25, 0.7, 0.5);
+          cheek.position.set(x, -0.11, zOffset - 0.04);
+          headGroup.add(cheek);
+        });
+
+        // Cute Smirk / Smile Arc
+        const mouth = new THREE.Mesh(
+          new THREE.TorusGeometry(0.09, 0.022, 8, 16, Math.PI),
+          new THREE.MeshBasicMaterial({ color: 0x3f1d24 })
+        );
+        mouth.rotation.x = Math.PI;
+        mouth.position.set(0, -0.12, zOffset + 0.03);
+        headGroup.add(mouth);
+
+        if (opts.hasFangs) {
+          const fangGeo = new THREE.ConeGeometry(0.035, 0.11, 8);
+          const fangMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+          [-0.075, 0.075].forEach(x => {
+            const fang = new THREE.Mesh(fangGeo, fangMat);
+            fang.rotation.x = Math.PI;
+            fang.position.set(x, -0.17, zOffset + 0.04);
+            headGroup.add(fang);
+          });
+        }
+      }
+
+      /**
+       * Helper: Adds Chibi Shoes & Hands to Grounded Characters
+       */
+      function addChibiShoesAndHands(bodyGroup, shoeMat, handMat) {
+        [-0.22, 0.22].forEach(x => {
+          const shoe = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 16), shoeMat);
+          shoe.scale.set(0.95, 0.65, 1.35);
+          shoe.position.set(x, 0.12, 0.1);
+          shoe.castShadow = true;
+          bodyGroup.add(shoe);
+        });
+
+        [-0.56, 0.56].forEach(x => {
+          const hand = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 14), handMat);
+          hand.position.set(x, 0.62, 0.18);
+          hand.castShadow = true;
+          bodyGroup.add(hand);
+        });
+      }
+
+      /**
+       * Builds 8 Highly Detailed, Multi-Part 2.5D Chibi Mafia Characters!
+       */
+      function buildCharacterMesh(typeId, teamColorHex) {
+        const root = new THREE.Group();
+        const bodyGroup = new THREE.Group();
+        root.add(bodyGroup);
+
+        const teamColor = new THREE.Color(teamColorHex);
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.22, metalness: 0.88 });
+        const teamMat = new THREE.MeshStandardMaterial({ color: teamColor, roughness: 0.38, metalness: 0.25 });
+        const darkSuitMat = new THREE.MeshStandardMaterial({ color: 0x1b1822, roughness: 0.5 });
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xffe0c8, roughness: 0.48 });
+
+        let animParts = { wings: [], tail: null, floating: false, crown: null };
+
+        if (typeId === 'human') {
+          // 1. HUMAN (เจ้าพ่อดีไซน์): Tailored Suit, Lapels, Pocket Square, Shoes, Fedora + Gold Pin & Glowing Golden Stylus
+          addChibiShoesAndHands(bodyGroup, darkSuitMat, skinMat);
+          const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.54, 0.88, 24), darkSuitMat);
+          torso.position.y = 0.62;
+          torso.castShadow = true;
+          bodyGroup.add(torso);
+
+          // White Dress Shirt + Silk Tie + Gold Tie Clip
+          const shirt = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.55, 14), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+          shirt.rotation.x = Math.PI;
+          shirt.position.set(0, 0.84, 0.37);
+          bodyGroup.add(shirt);
+
+          const tie = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.44, 0.08), teamMat);
+          tie.position.set(0, 0.68, 0.47);
+          const tieClip = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.04, 0.1), goldMat);
+          tieClip.position.set(0, 0.72, 0.48);
+          bodyGroup.add(tie, tieClip);
+
+          // Gold Pocket Square
+          const pocketSq = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.14, 4), goldMat);
+          pocketSq.position.set(-0.24, 0.86, 0.41);
+          bodyGroup.add(pocketSq);
+
+          // Head + Detailed Fedora Hat with Gold Feather/Pin
+          const headGroup = new THREE.Group();
+          headGroup.position.y = 1.58;
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.72, 32, 32), skinMat);
+          head.castShadow = true;
+          headGroup.add(head);
+          addDetailedFace(headGroup, 0.68);
+
+          const brim = new THREE.Mesh(new THREE.CylinderGeometry(1.08, 1.08, 0.06, 32), darkSuitMat);
+          brim.position.y = 0.56;
+          brim.rotation.z = -0.06;
+          const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.68, 0.52, 28), darkSuitMat);
+          crown.position.y = 0.82;
+          crown.rotation.z = -0.06;
+          const ribbon = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.68, 0.12, 28), teamMat);
+          ribbon.position.y = 0.64;
+          ribbon.rotation.z = -0.06;
+          const goldPin = new THREE.Mesh(new THREE.OctahedronGeometry(0.09, 0), goldMat);
+          goldPin.position.set(0.58, 0.68, 0.32);
+          headGroup.add(brim, crown, ribbon, goldPin);
+          bodyGroup.add(headGroup);
+
+          // Ornate Golden Stylus Pen with Glowing Cyan Nib
+          const stylusBody = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 1.05, 14), goldMat);
+          stylusBody.position.set(0.68, 0.88, 0.35);
+          stylusBody.rotation.set(0.4, 0, -0.35);
+          const stylusNib = new THREE.Mesh(
+            new THREE.ConeGeometry(0.045, 0.2, 12),
+            new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+          );
+          stylusNib.position.set(0.87, 1.36, 0.55);
+          stylusNib.rotation.set(0.4, 0, -0.35);
+          bodyGroup.add(stylusBody, stylusNib);
+
+        } else if (typeId === 'animal') {
+          // 2. ANIMAL (บอสแมวเหมียว): Pink Inner Ears, Whiskers, Round Mafia Sunglasses, Bowtie, Draped Coat & Swishing Tail
+          const catFurMat = new THREE.MeshStandardMaterial({ color: 0xf7ede2, roughness: 0.58 });
+          const pinkInnerMat = new THREE.MeshStandardMaterial({ color: 0xff8fab, roughness: 0.5 });
+          addChibiShoesAndHands(bodyGroup, darkSuitMat, catFurMat);
+
+          const torso = new THREE.Mesh(new THREE.SphereGeometry(0.56, 28, 28), catFurMat);
+          torso.scale.set(1, 1.1, 0.92);
+          torso.position.y = 0.62;
+          torso.castShadow = true;
+          bodyGroup.add(torso);
+
+          // Draped Mafia Trench Coat + Gold Chain Clasp
+          const coat = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.55, 0.78, 0.92, 28, 1, true, -Math.PI * 0.82, Math.PI * 1.64),
+            darkSuitMat
+          );
+          coat.position.y = 0.68;
+          coat.castShadow = true;
+          bodyGroup.add(coat);
+
+          const chain = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.025, 8, 20, Math.PI), goldMat);
+          chain.rotation.z = Math.PI;
+          chain.position.set(0, 0.92, 0.45);
+          bodyGroup.add(chain);
+
+          // Team Bowtie
+          const bowL = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.22, 10), teamMat);
+          bowL.rotation.z = -Math.PI / 2;
+          bowL.position.set(-0.12, 0.98, 0.48);
+          const bowR = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.22, 10), teamMat);
+          bowR.rotation.z = Math.PI / 2;
+          bowR.position.set(0.12, 0.98, 0.48);
+          bodyGroup.add(bowL, bowR);
+
+          // Cat Head + Inner Ears + Whiskers + Gold-Rimmed Sunglasses
+          const headGroup = new THREE.Group();
+          headGroup.position.y = 1.6;
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.74, 32, 32), catFurMat);
+          head.scale.set(1.08, 0.96, 0.96);
+          head.castShadow = true;
+          headGroup.add(head);
+
+          [-0.46, 0.46].forEach((x, idx) => {
+            const ear = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.48, 14), catFurMat);
+            ear.position.set(x, 0.68, 0);
+            ear.rotation.z = idx === 0 ? 0.28 : -0.28;
+            headGroup.add(ear);
+
+            const innerEar = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.32, 12), pinkInnerMat);
+            innerEar.position.set(x * 0.98, 0.65, 0.08);
+            innerEar.rotation.z = idx === 0 ? 0.28 : -0.28;
+            headGroup.add(innerEar);
+          });
+
+          // Sunglasses + Gold Bridge
+          const glassMat = new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.1, metalness: 0.9 });
+          [-0.26, 0.26].forEach(x => {
+            const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.06, 24), glassMat);
+            lens.rotation.x = Math.PI / 2;
+            lens.position.set(x, 0.06, 0.71);
+            const rim = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.025, 10, 24), goldMat);
+            rim.position.set(x, 0.06, 0.74);
+            headGroup.add(lens, rim);
+          });
+          const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.03, 0.04), goldMat);
+          bridge.position.set(0, 0.09, 0.74);
+          headGroup.add(bridge);
+
+          // Whiskers
+          [-1, 1].forEach(side => {
+            [0.02, -0.08].forEach(wy => {
+              const whisker = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.34, 6), goldMat);
+              whisker.rotation.z = Math.PI / 2 + side * 0.12;
+              whisker.position.set(side * 0.62, wy, 0.58);
+              headGroup.add(whisker);
+            });
+          });
+
+          const nose = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 12), pinkInnerMat);
+          nose.position.set(0, -0.09, 0.73);
+          headGroup.add(nose);
+          bodyGroup.add(headGroup);
+
+          const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.98, 12), catFurMat);
+          tail.position.set(0, 0.58, -0.62);
+          tail.rotation.x = -0.65;
+          bodyGroup.add(tail);
+          animParts.tail = tail;
+
+        } else if (typeId === 'demon') {
+          // 3. DEMON (ปีศาจพิกเซล): Segmented Horns, Studded Collar, Multi-Joint Bat Wings & Spade Tail
+          const demonMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.42 });
+          addChibiShoesAndHands(bodyGroup, darkSuitMat, demonMat);
+
+          const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.52, 0.88, 22), darkSuitMat);
+          torso.position.y = 0.6;
+          torso.castShadow = true;
+          bodyGroup.add(torso);
+
+          // Studded Spiked Collar
+          const collar = new THREE.Mesh(new THREE.TorusGeometry(0.41, 0.07, 10, 24), teamMat);
+          collar.rotation.x = Math.PI / 2;
+          collar.position.y = 1.02;
+          bodyGroup.add(collar);
+          for (let a = 0; a < 8; a++) {
+            const ang = (a / 8) * Math.PI * 2;
+            const spike = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.14, 8), goldMat);
+            spike.position.set(Math.cos(ang) * 0.48, 1.02, Math.sin(ang) * 0.48);
+            spike.rotation.set(Math.sin(ang) * 1.4, 0, -Math.cos(ang) * 1.4);
+            bodyGroup.add(spike);
+          }
+
+          const headGroup = new THREE.Group();
+          headGroup.position.y = 1.56;
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.7, 30, 30), demonMat);
+          head.castShadow = true;
+          headGroup.add(head);
+          addDetailedFace(headGroup, 0.66, { eyeColor: 0xfef08a, hasFangs: true, fierce: true });
+
+          [-0.42, 0.42].forEach((x, i) => {
+            const horn = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.56, 16), goldMat);
+            horn.position.set(x, 0.66, 0.05);
+            horn.rotation.set(0.2, 0, i === 0 ? 0.45 : -0.45);
+            headGroup.add(horn);
+          });
+          bodyGroup.add(headGroup);
+
+          // Detailed Bat Wings with Top Gold Strut
+          [-1, 1].forEach(dir => {
+            const wingGroup = new THREE.Group();
+            wingGroup.position.set(dir * 0.42, 0.92, -0.32);
+            const membrane = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.44, 0.05), teamMat);
+            membrane.position.x = dir * 0.36;
+            const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.82, 8), goldMat);
+            strut.rotation.z = Math.PI / 2;
+            strut.position.set(dir * 0.38, 0.22, 0);
+            wingGroup.add(membrane, strut);
+            bodyGroup.add(wingGroup);
+            animParts.wings.push({ mesh: wingGroup, dir });
+          });
+
+          const tailGroup = new THREE.Group();
+          tailGroup.position.set(0, 0.48, -0.56);
+          const tailStem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.75, 10), demonMat);
+          tailStem.rotation.x = -0.85;
+          const spadeTip = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), goldMat);
+          spadeTip.position.set(0, 0.28, -0.32);
+          tailGroup.add(tailStem, spadeTip);
+          bodyGroup.add(tailGroup);
+          animParts.tail = tailGroup;
+
+        } else if (typeId === 'spirit') {
+          // 4. SPIRIT (ภูติเลย์เอาต์): Layered Glowing Robes, Leaf/Crystal Crown, Double Fairy Wings & Orbiting Ring Wand
+          animParts.floating = true;
+          const spiritMat = new THREE.MeshStandardMaterial({
+            color: 0xe0f2fe,
+            emissive: teamColor,
+            emissiveIntensity: 0.28,
+            roughness: 0.22
+          });
+
+          const outerRobe = new THREE.Mesh(new THREE.ConeGeometry(0.62, 1.08, 28), spiritMat);
+          outerRobe.position.y = 0.66;
+          outerRobe.castShadow = true;
+          const sash = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.055, 10, 24), goldMat);
+          sash.rotation.x = Math.PI / 2;
+          sash.position.y = 0.92;
+          bodyGroup.add(outerRobe, sash);
+
+          const headGroup = new THREE.Group();
+          headGroup.position.y = 1.58;
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.68, 30, 30), skinMat);
+          head.castShadow = true;
+          headGroup.add(head);
+          addDetailedFace(headGroup, 0.64, { eyeColor: 0x0284c7 });
+
+          // Crown with Floating Gems
+          const crownGroup = new THREE.Group();
+          crownGroup.position.y = 0.58;
+          const crownRing = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.055, 10, 24), goldMat);
+          crownRing.rotation.x = Math.PI / 2;
+          crownGroup.add(crownRing);
+          for (let g = 0; g < 4; g++) {
+            const a = (g / 4) * Math.PI * 2;
+            const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), teamMat);
+            gem.position.set(Math.cos(a) * 0.52, 0.08, Math.sin(a) * 0.52);
+            crownGroup.add(gem);
+          }
+          headGroup.add(crownGroup);
+          animParts.crown = crownGroup;
+          bodyGroup.add(headGroup);
+
+          // Double-Layered Fairy Wings
+          const wingMat = new THREE.MeshStandardMaterial({
+            color: teamColor,
+            transparent: true,
+            opacity: 0.65,
+            roughness: 0.1
+          });
+          [-1, 1].forEach(dir => {
+            const wingPair = new THREE.Group();
+            wingPair.position.set(dir * 0.35, 1.0, -0.32);
+            const upperWing = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 16), wingMat);
+            upperWing.scale.set(1.25, 0.72, 0.06);
+            upperWing.position.set(dir * 0.42, 0.12, 0);
+            const lowerWing = new THREE.Mesh(new THREE.SphereGeometry(0.38, 14, 14), wingMat);
+            lowerWing.scale.set(1.1, 0.65, 0.06);
+            lowerWing.position.set(dir * 0.34, -0.25, 0.02);
+            wingPair.add(upperWing, lowerWing);
+            bodyGroup.add(wingPair);
+            animParts.wings.push({ mesh: wingPair, dir });
+          });
+
+          // Magic Star Wand
+          const wand = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.05, 10), goldMat);
+          wand.position.set(0.68, 0.85, 0.35);
+          wand.rotation.z = -0.3;
+          const starTip = new THREE.Mesh(new THREE.OctahedronGeometry(0.19, 0), teamMat);
+          starTip.position.set(0.84, 1.35, 0.35);
+          bodyGroup.add(wand, starTip);
+
+        } else if (typeId === 'ghost') {
+          // 5. GHOST (ผีมาเฟีย): Sculpted Ruffled Skirt, Tilted Top Hat, Gold Monocle + Chain & Bowtie
+          animParts.floating = true;
+          const ghostMat = new THREE.MeshStandardMaterial({
+            color: 0xf8fafc,
+            transparent: true,
+            opacity: 0.88,
+            roughness: 0.2
+          });
+
+          const ghostBody = new THREE.Mesh(new THREE.CylinderGeometry(0.64, 0.84, 1.5, 32), ghostMat);
+          ghostBody.position.y = 1.08;
+          ghostBody.castShadow = true;
+          const ghostTop = new THREE.Mesh(new THREE.SphereGeometry(0.64, 32, 32), ghostMat);
+          ghostTop.position.y = 1.82;
+          bodyGroup.add(ghostBody, ghostTop);
+
+          // Ruffled Hem Spheres
+          for (let r = 0; r < 8; r++) {
+            const ang = (r / 8) * Math.PI * 2;
+            const ruffle = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), ghostMat);
+            ruffle.position.set(Math.cos(ang) * 0.72, 0.34, Math.sin(ang) * 0.72);
+            bodyGroup.add(ruffle);
+          }
+
+          // Floating Ghost Hands
+          [-0.78, 0.78].forEach(x => {
+            const hand = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 14), ghostMat);
+            hand.position.set(x, 1.15, 0.24);
+            bodyGroup.add(hand);
+          });
+
+          const faceHolder = new THREE.Group();
+          faceHolder.position.y = 1.78;
+          addDetailedFace(faceHolder, 0.61, { eyeColor: 0x1e1b4b });
+
+          // Gold Monocle + Chain
+          const monocle = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.026, 10, 24), goldMat);
+          monocle.position.set(0.24, 0.03, 0.65);
+          const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.35, 6), goldMat);
+          chain.position.set(0.39, -0.14, 0.62);
+          chain.rotation.z = 0.25;
+          faceHolder.add(monocle, chain);
+          bodyGroup.add(faceHolder);
+
+          // Tilted Top Hat
+          const hatGroup = new THREE.Group();
+          hatGroup.position.set(-0.22, 2.42, 0);
+          hatGroup.rotation.z = 0.25;
+          const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.05, 24), darkSuitMat);
+          const top = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.46, 24), darkSuitMat);
+          top.position.y = 0.23;
+          const band = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.09, 24), teamMat);
+          band.position.y = 0.08;
+          hatGroup.add(brim, top, band);
+          bodyGroup.add(hatGroup);
+
+        } else if (typeId === 'robot') {
+          // 6. ROBOT (หุ่นยนต์ UI): Art Deco Chassis, Shoulder Armor, Glowing Core, Visor & Twin Antennas
+          animParts.floating = true;
+          const metalMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.22, metalness: 0.75 });
+          const torso = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.86, 0.74), metalMat);
+          torso.position.y = 0.7;
+          torso.castShadow = true;
+          bodyGroup.add(torso);
+
+          // Shoulder Armor Pads
+          [-0.62, 0.62].forEach(x => {
+            const pad = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 16), teamMat);
+            pad.position.set(x, 0.98, 0);
+            bodyGroup.add(pad);
+          });
+
+          const chestScreen = new THREE.Mesh(
+            new THREE.BoxGeometry(0.64, 0.46, 0.06),
+            new THREE.MeshStandardMaterial({ color: teamColor, emissive: teamColor, emissiveIntensity: 0.55 })
+          );
+          chestScreen.position.set(0, 0.72, 0.37);
+          bodyGroup.add(chestScreen);
+
+          const thruster = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.18, 0.26, 20), goldMat);
+          thruster.position.y = 0.16;
+          bodyGroup.add(thruster);
+
+          const headGroup = new THREE.Group();
+          headGroup.position.y = 1.64;
+          const head = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.94, 0.98), metalMat);
+          head.castShadow = true;
+          headGroup.add(head);
+
+          const visor = new THREE.Mesh(
+            new THREE.BoxGeometry(0.98, 0.46, 0.08),
+            new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1 })
+          );
+          visor.position.set(0, 0.04, 0.48);
+          headGroup.add(visor);
+
+          const ledMat = new THREE.MeshBasicMaterial({ color: teamColor });
+          [-0.24, 0.24].forEach(x => {
+            const led = new THREE.Mesh(new THREE.SphereGeometry(0.095, 14, 14), ledMat);
+            led.position.set(x, 0.04, 0.52);
+            headGroup.add(led);
+          });
+
+          // Twin Antennas
+          [-0.32, 0.32].forEach(x => {
+            const antStem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.42, 8), goldMat);
+            antStem.position.set(x, 0.65, 0);
+            const antOrb = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 12), teamMat);
+            antOrb.position.set(x, 0.88, 0);
+            headGroup.add(antStem, antOrb);
+          });
+          bodyGroup.add(headGroup);
+
+        } else if (typeId === 'dragon') {
+          // 7. DRAGON (มังกรน้อย): Snout, Horns, Dorsal Spikes, Belly Scales, Gold Chain & Flame Tail
+          const dragonMat = new THREE.MeshStandardMaterial({ color: 0x059669, roughness: 0.42 });
+          const bellyMat = new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.48 });
+          addChibiShoesAndHands(bodyGroup, dragonMat, dragonMat);
+
+          const torso = new THREE.Mesh(new THREE.SphereGeometry(0.58, 28, 28), dragonMat);
+          torso.position.y = 0.6;
+          torso.castShadow = true;
+          const belly = new THREE.Mesh(new THREE.SphereGeometry(0.45, 22, 22), bellyMat);
+          belly.position.set(0, 0.58, 0.23);
+          const medallion = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.04, 18), goldMat);
+          medallion.rotation.x = Math.PI / 2;
+          medallion.position.set(0, 0.86, 0.55);
+          bodyGroup.add(torso, belly, medallion);
+
+          const headGroup = new THREE.Group();
+          headGroup.position.y = 1.58;
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.7, 30, 30), dragonMat);
+          head.castShadow = true;
+          const snout = new THREE.Mesh(new THREE.SphereGeometry(0.36, 22, 22), dragonMat);
+          snout.scale.set(1.18, 0.75, 1.02);
+          snout.position.set(0, -0.14, 0.58);
+          headGroup.add(head, snout);
+          addDetailedFace(headGroup, 0.66, { eyeColor: 0xfef08a });
+
+          [-0.36, 0.36].forEach((x, i) => {
+            const horn = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.5, 14), goldMat);
+            horn.position.set(x, 0.65, -0.08);
+            horn.rotation.z = i === 0 ? 0.35 : -0.35;
+            headGroup.add(horn);
+          });
+          bodyGroup.add(headGroup);
+
+          [-1, 1].forEach(dir => {
+            const wing = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.72, 6), teamMat);
+            wing.position.set(dir * 0.64, 0.88, -0.32);
+            wing.rotation.z = dir * -1.1;
+            bodyGroup.add(wing);
+            animParts.wings.push({ mesh: wing, dir });
+          });
+
+          const tail = new THREE.Group();
+          tail.position.set(0, 0.45, -0.58);
+          const tailCone = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.88, 12), dragonMat);
+          tailCone.rotation.x = -0.9;
+          const flame = new THREE.Mesh(
+            new THREE.OctahedronGeometry(0.2, 0),
+            new THREE.MeshBasicMaterial({ color: 0xf97316 })
+          );
+          flame.position.set(0, 0.28, -0.38);
+          tail.add(tailCone, flame);
+          bodyGroup.add(tail);
+          animParts.tail = tail;
+
+        } else {
+          // 8. VAMPIRE (แวมไพร์จิ๋ว): High-Collar Cape with Gold Clasp, Vest, Widow's Peak, Fangs & Golden Cane
+          const paleMat = new THREE.MeshStandardMaterial({ color: 0xf3e8ff, roughness: 0.45 });
+          addChibiShoesAndHands(bodyGroup, darkSuitMat, paleMat);
+
+          const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.52, 0.88, 22), darkSuitMat);
+          torso.position.y = 0.6;
+          torso.castShadow = true;
+          bodyGroup.add(torso);
+
+          const cape = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.66, 0.88, 1.18, 28, 1, true, -Math.PI * 0.78, Math.PI * 1.56),
+            teamMat
+          );
+          cape.position.y = 0.82;
+          cape.castShadow = true;
+          const clasp = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 12), goldMat);
+          clasp.position.set(0, 1.0, 0.46);
+          bodyGroup.add(cape, clasp);
+
+          const headGroup = new THREE.Group();
+          headGroup.position.y = 1.58;
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.7, 30, 30), paleMat);
+          head.castShadow = true;
+          const hair = new THREE.Mesh(
+            new THREE.SphereGeometry(0.72, 26, 26, 0, Math.PI * 2, 0, Math.PI * 0.52),
+            darkSuitMat
+          );
+          hair.rotation.x = -0.22;
+          headGroup.add(head, hair);
+          addDetailedFace(headGroup, 0.66, { eyeColor: 0xdc2626, hasFangs: true });
+          bodyGroup.add(headGroup);
+
+          const cane = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.05, 10), darkSuitMat);
+          cane.position.set(0.65, 0.55, 0.35);
+          const caneKnob = new THREE.Mesh(new THREE.SphereGeometry(0.1, 14, 14), goldMat);
+          caneKnob.position.set(0.65, 1.08, 0.35);
+          bodyGroup.add(cane, caneKnob);
+        }
+
+        // Team Pedestal Ring
+        const ringMesh = new THREE.Mesh(
+          new THREE.RingGeometry(0.76, 1.0, 40),
+          new THREE.MeshBasicMaterial({ color: teamColor, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+        );
+        ringMesh.rotation.x = -Math.PI / 2;
+        ringMesh.position.y = 0.08;
+        root.add(ringMesh);
+
+        // Active Turn Spotlight Cone
+        const spotMesh = new THREE.Mesh(
+          new THREE.ConeGeometry(1.18, 3.6, 24, 1, true),
+          new THREE.MeshBasicMaterial({ color: 0xffe484, transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false })
+        );
+        spotMesh.position.y = 1.85;
+        root.add(spotMesh);
+
+        if (teamColorHex && typeof teamColorHex === 'object') {
+          // safety guard
+        }
+
+        return { root, bodyGroup, ringMesh, spotMesh, animParts };
+      }
+
+      function syncTeams(teams, activeTeamIndex = 0) {
+        characterSlots.forEach(slot => scene.remove(slot.rig.root));
+        characterSlots = [];
+
+        if (podiumGroup) {
+          scene.remove(podiumGroup);
+          podiumGroup = null;
+        }
+        isVictoryMode = false;
+
+        const count = teams.length;
+        const radiusX = count <= 4 ? 3.5 : 4.4;
+        const radiusZ = count <= 4 ? 2.1 : 2.8;
+
+        teams.forEach((team, idx) => {
+          const rig = buildCharacterMesh(team.charType, team.color);
+          const s = team.scale || 1.0;
+          rig.bodyGroup.scale.setScalar(s);
+          rig.bodyGroup.userData.customScale = s;
+
+          let x = 0;
+          let z = 0;
+          if (count === 1) {
+            x = 0;
+            z = 0.6;
+          } else {
+            const angle = Math.PI * 0.14 + (idx / (count - 1)) * Math.PI * 0.72;
+            x = -Math.cos(angle) * radiusX;
+            z = Math.sin(angle) * radiusZ - 0.55;
+          }
+
+          const basePos = new THREE.Vector3(x, 0, z);
+          rig.root.position.copy(basePos);
+          rig.root.lookAt(0, 0, 12);
+
+          if (team.eliminated || team.hearts <= 0) {
+            rig.root.visible = false;
+          }
+
+          const hud = createHUDSprite(team);
+          hud.sprite.position.set(0, 3.05 * s, 0);
+          rig.root.add(hud.sprite);
+
+          scene.add(rig.root);
+          characterSlots.push({
+            index: idx,
+            teamId: team.id,
+            rig,
+            hud,
+            basePos,
+            phase: idx * 1.15
+          });
+        });
+
+        highlightActiveTurn(activeTeamIndex);
+      }
+
+      function highlightActiveTurn(activeIdx) {
+        characterSlots.forEach((slot, idx) => {
+          const isActive = idx === activeIdx;
+          slot.rig.spotMesh.material.opacity = isActive ? 0.24 : 0.0;
+          slot.rig.ringMesh.scale.setScalar(isActive ? 1.24 : 1.0);
+        });
+      }
+
+      function updateTeamHUD(teamIdx) {
+        const slot = characterSlots[teamIdx];
+        if (slot) slot.hud.update();
+      }
+
+      function spawnParticles(pos, colorHex, count = 24, speed = 4.5) {
+        const geo = new THREE.SphereGeometry(0.11, 8, 8);
+        const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+        for (let i = 0; i < count; i++) {
+          const p = new THREE.Mesh(geo, mat);
+          p.position.copy(pos).add(new THREE.Vector3(0, 1.1, 0));
+          const theta = Math.random() * Math.PI * 2;
+          const phi = Math.random() * Math.PI;
+          const vel = new THREE.Vector3(
+            Math.sin(phi) * Math.cos(theta) * speed,
+            Math.abs(Math.cos(phi)) * speed + 1.5,
+            Math.sin(phi) * Math.sin(theta) * speed
+          );
+          scene.add(p);
+          particles.push({ mesh: p, vel, life: 1.0 });
+        }
+      }
+
+      function shakeScreen(intensity = 12) {
+        const target = document.getElementById('three-container');
+        gsap.fromTo(
+          target,
+          { x: -intensity, y: intensity * 0.5 },
+          { x: 0, y: 0, duration: 0.45, ease: 'elastic.out(1, 0.3)' }
+        );
+      }
+
+      /**
+       * Plays 2.5D Animations (Supports both 2-team battles, Student Studio & Live Stage Emotes!)
+       */
+      function playActionAnimation(type, sourceIdx, targetIdx, onComplete) {
+        const src = characterSlots[sourceIdx];
+        const tgt = characterSlots[targetIdx] || src;
+        if (!src) {
+          if (onComplete) onComplete();
+          return;
+        }
+
+        const isSelfStudio = sourceIdx === targetIdx;
+
+        if (type === 'idle') {
+          gsap.to(src.rig.root.position, { x: src.basePos.x, y: 0, z: src.basePos.z, duration: 0.3 });
+          gsap.to(src.rig.bodyGroup.rotation, { x: 0, y: 0, z: 0, duration: 0.3, onComplete });
+
+        } else if (type === 'greet') {
+          spawnParticles(src.rig.root.position, 0x38bdf8, 18, 3.6);
+          gsap.to(src.rig.bodyGroup.position, { y: 0.65, duration: 0.18, yoyo: true, repeat: 1 });
+          gsap.to(src.rig.bodyGroup.rotation, {
+            z: 0.28,
+            duration: 0.14,
+            yoyo: true,
+            repeat: 3,
+            onComplete: () => {
+              src.rig.bodyGroup.rotation.z = 0;
+              if (onComplete) onComplete();
+            }
+          });
+
+        } else if (type === 'taunt') {
+          spawnParticles(src.rig.root.position, 0xf97316, 22, 4.2);
+          gsap.to(src.rig.root.position, { z: src.basePos.z + 0.9, duration: 0.2, yoyo: true, repeat: 1 });
+          gsap.to(src.rig.bodyGroup.scale, {
+            x: 1.18,
+            y: 1.18,
+            z: 1.18,
+            duration: 0.2,
+            yoyo: true,
+            repeat: 1,
+            onComplete
+          });
+
+        } else if (type === 'guard') {
+          spawnParticles(src.rig.root.position, 0x60a5fa, 24, 3.2);
+          gsap.to(src.rig.ringMesh.scale, { x: 1.45, y: 1.45, duration: 0.25, yoyo: true, repeat: 1 });
+          gsap.to(src.rig.bodyGroup.position, { y: -0.14, duration: 0.25, yoyo: true, repeat: 1, onComplete });
+
+        } else if (type === 'heart' || type === 'celebrate' || type === 'dance') {
+          spawnParticles(src.rig.root.position, type === 'heart' ? 0xff4d8d : 0xfacc15, 30, 4.2);
+          gsap.to(src.rig.bodyGroup.position, {
+            y: 1.15,
+            duration: 0.24,
+            yoyo: true,
+            repeat: 3,
+            ease: 'power2.out',
+            onComplete
+          });
+          gsap.to(src.rig.bodyGroup.rotation, {
+            y: Math.PI * 2,
+            duration: 0.9,
+            ease: 'power2.inOut',
+            onComplete: () => { src.rig.bodyGroup.rotation.y = 0; }
+          });
+
+        } else if (type === 'hit') {
+          spawnParticles(src.rig.root.position, 0xef4444, 24, 4.5);
+          shakeScreen(14);
+          gsap.to(src.rig.bodyGroup.position, { z: -0.75, y: 0.4, duration: 0.18, yoyo: true, repeat: 1 });
+          gsap.to(src.rig.bodyGroup.rotation, {
+            z: 0.38,
+            duration: 0.15,
+            yoyo: true,
+            repeat: 3,
+            onComplete: () => {
+              src.rig.bodyGroup.rotation.z = 0;
+              if (onComplete) onComplete();
+            }
+          });
+
+        } else if (type === 'gun' || type === 'poison') {
+          const origPos = src.basePos.clone();
+          const attackPos = isSelfStudio
+            ? origPos.clone().add(new THREE.Vector3(0, 0, 2.2))
+            : tgt.basePos.clone().lerp(origPos, 0.38);
+          const burstColor = type === 'gun' ? 0xfacc15 : 0x10b981;
+
+          gsap.to(src.rig.root.position, {
+            x: attackPos.x,
+            z: attackPos.z,
+            duration: 0.26,
+            ease: 'power2.in',
+            onComplete: () => {
+              const burstTargetPos = isSelfStudio
+                ? attackPos.clone().add(new THREE.Vector3(0, 0, 1.5))
+                : tgt.rig.root.position;
+              spawnParticles(burstTargetPos, burstColor, 34, 5.4);
+              shakeScreen(type === 'poison' ? 16 : 12);
+
+              if (!isSelfStudio) {
+                gsap.to(tgt.rig.bodyGroup.position, { z: -0.65, y: 0.35, duration: 0.16, yoyo: true, repeat: 1 });
+                gsap.to(tgt.rig.bodyGroup.rotation, {
+                  z: 0.32,
+                  duration: 0.15,
+                  yoyo: true,
+                  repeat: 3,
+                  onComplete: () => { tgt.rig.bodyGroup.rotation.z = 0; }
+                });
+              }
+
+              gsap.to(src.rig.root.position, {
+                x: origPos.x,
+                z: origPos.z,
+                duration: 0.32,
+                delay: 0.18,
+                onComplete
+              });
+            }
+          });
+
+        } else if (type === 'bomb') {
+          spawnParticles(tgt.rig.root.position, 0xf97316, 48, 7.5);
+          spawnParticles(tgt.rig.root.position, 0xef4444, 36, 6.2);
+          shakeScreen(26);
+
+          if (isSelfStudio) {
+            // Dramatic backflip in Student Studio without permanently hiding preview character
+            gsap.to(src.rig.bodyGroup.position, { y: 1.8, duration: 0.35, yoyo: true, repeat: 1 });
+            gsap.to(src.rig.bodyGroup.rotation, {
+              x: Math.PI * 2,
+              duration: 0.7,
+              onComplete: () => {
+                src.rig.bodyGroup.rotation.x = 0;
+                if (onComplete) onComplete();
+              }
+            });
+          } else {
+            gsap.to(tgt.rig.root.position, {
+              y: 12,
+              x: tgt.basePos.x * 2.2,
+              z: -10,
+              duration: 0.95,
+              ease: 'power2.in'
+            });
+            gsap.to(tgt.rig.bodyGroup.rotation, {
+              x: Math.PI * 4,
+              z: Math.PI * 3,
+              duration: 0.95,
+              onComplete: () => {
+                tgt.rig.root.visible = false;
+                if (onComplete) onComplete();
+              }
+            });
+          }
+        }
+      }
+
+      function showVictoryPodium(sortedTeams) {
+        isVictoryMode = true;
+        characterSlots.forEach(s => {
+          s.rig.root.visible = false;
+          s.rig.spotMesh.material.opacity = 0;
+        });
+
+        podiumGroup = new THREE.Group();
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.25, metalness: 0.85 });
+        const silverMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.3, metalness: 0.8 });
+        const bronzeMat = new THREE.MeshStandardMaterial({ color: 0xcd7f32, roughness: 0.35, metalness: 0.75 });
+
+        const podiumSpecs = [
+          { rank: 0, x: 0,    h: 1.75, mat: goldMat },
+          { rank: 1, x: -2.6, h: 1.15, mat: silverMat },
+          { rank: 2, x: 2.6,  h: 0.85, mat: bronzeMat }
+        ];
+
+        podiumSpecs.forEach(spec => {
+          const team = sortedTeams[spec.rank];
+          if (!team) return;
+
+          const block = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.25, spec.h, 32), spec.mat);
+          block.position.set(spec.x, spec.h / 2, 0.5);
+          block.castShadow = true;
+          block.receiveShadow = true;
+          podiumGroup.add(block);
+
+          const slot = characterSlots.find(s => s.teamId === team.id);
+          if (slot) {
+            slot.rig.root.visible = true;
+            slot.rig.root.position.set(spec.x, spec.h, 0.5);
+            slot.rig.root.rotation.set(0, 0, 0);
+            slot.rig.bodyGroup.rotation.set(0, 0, 0);
+            slot.rig.bodyGroup.position.set(0, 0, 0);
+            slot.hud.update();
+
+            gsap.to(slot.rig.bodyGroup.position, {
+              y: 0.45,
+              duration: 0.38,
+              yoyo: true,
+              repeat: -1,
+              delay: spec.rank * 0.15,
+              ease: 'power1.out'
+            });
+          }
+        });
+
+        scene.add(podiumGroup);
+      }
+
+      function setupEvents() {
+        window.addEventListener('resize', () => {
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        const dom = renderer.domElement;
+        dom.addEventListener('pointerdown', e => {
+          isDragging = true;
+          prevMouseX = e.clientX;
+
+          if (GameManager.state.phase === 'playing') {
+            mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+            raycaster.setFromCamera(mouse, camera);
+            const meshes = [];
+            characterSlots.forEach(s => {
+              if (s.rig.root.visible) {
+                s.rig.bodyGroup.traverse(child => {
+                  if (child.isMesh) {
+                    child.userData.teamIndex = s.index;
+                    meshes.push(child);
+                  }
+                });
+              }
+            });
+            const hits = raycaster.intersectObjects(meshes);
+            if (hits.length > 0) {
+              const clickedIdx = hits[0].object.userData.teamIndex;
+              if (typeof clickedIdx === 'number') {
+                GameManager.selectActiveTeam(clickedIdx);
+              }
+            }
+          }
+        });
+
+        window.addEventListener('pointermove', e => {
+          if (!isDragging) return;
+          const dx = e.clientX - prevMouseX;
+          prevMouseX = e.clientX;
+          targetOrbitAngle = Math.max(-0.55, Math.min(0.55, targetOrbitAngle - dx * 0.0045));
+        });
+
+        window.addEventListener('pointerup', () => {
+          isDragging = false;
+        });
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = clock.getDelta();
+        const elapsed = clock.getElapsedTime();
+
+        currentOrbitAngle += (targetOrbitAngle - currentOrbitAngle) * 0.08;
+        camera.position.x = Math.sin(currentOrbitAngle) * 16.5;
+        camera.position.z = Math.cos(currentOrbitAngle) * 16.5;
+        camera.lookAt(0, 1.15, 0);
+
+        characterSlots.forEach(slot => {
+          if (!slot.rig.root.visible) return;
+          const p = elapsed * 2.6 + slot.phase;
+          const parts = slot.rig.animParts;
+
+          if (!isVictoryMode) {
+            if (parts.floating) {
+              slot.rig.bodyGroup.position.y = Math.sin(p) * 0.14 + 0.15;
+            } else {
+              const baseS = slot.rig.bodyGroup.userData.customScale || 1;
+              slot.rig.bodyGroup.scale.y = baseS * (1 + Math.sin(p * 1.4) * 0.035);
+              slot.rig.bodyGroup.scale.x = baseS * (1 - Math.sin(p * 1.4) * 0.02);
+            }
+          }
+
+          if (parts.wings.length > 0) {
+            parts.wings.forEach(w => {
+              w.mesh.rotation.y = w.dir * (-0.3 + Math.sin(p * 3.5) * 0.35);
+            });
+          }
+          if (parts.tail) {
+            parts.tail.rotation.z = Math.sin(p * 2.2) * 0.35;
+          }
+          if (parts.crown) {
+            parts.crown.rotation.y += dt * 1.4;
+          }
+        });
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const pt = particles[i];
+          pt.life -= dt * 1.35;
+          pt.vel.y -= 9.8 * dt;
+          pt.mesh.position.addScaledVector(pt.vel, dt);
+          pt.mesh.scale.setScalar(Math.max(0.01, pt.life));
+          if (pt.life <= 0) {
+            scene.remove(pt.mesh);
+            particles.splice(i, 1);
+          }
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      return {
+        init,
+        syncTeams,
+        highlightActiveTurn,
+        updateTeamHUD,
+        playActionAnimation,
+        showVictoryPodium
+      };
+    })();
+
+    /**
+     * =========================================================================
+     * 5. PURE JS QR CODE SVG GENERATOR & REAL-TIME ROOM SYNC ENGINE
+     *    (Supports URL ?room=XXXXXX&mode=student, BroadcastChannel & Firestore)
+     * =========================================================================
+     */
+    const QRGenerator = (() => {
+      // Pure JS Byte-Mode QR Code Matrix Generator (Version 3-L / 4-L Reed-Solomon)
+      const GF_EXP = new Uint8Array(512);
+      const GF_LOG = new Uint8Array(256);
+      (() => {
+        let x = 1;
+        for (let i = 0; i < 255; i++) {
+          GF_EXP[i] = x;
+          GF_LOG[x] = i;
+          x <<= 1;
+          if (x & 0x100) x ^= 0x11d;
+        }
+        for (let i = 255; i < 512; i++) GF_EXP[i] = GF_EXP[i - 255];
+      })();
+
+      function gfMul(a, b) {
+        if (a === 0 || b === 0) return 0;
+        return GF_EXP[GF_LOG[a] + GF_LOG[b]];
+      }
+
+      function rsPoly(ecLen) {
+        let poly = [1];
+        for (let i = 0; i < ecLen; i++) {
+          const next = new Array(poly.length + 1).fill(0);
+          const factor = GF_EXP[i];
+          for (let j = 0; j < poly.length; j++) {
+            next[j] ^= poly[j];
+            next[j + 1] ^= gfMul(poly[j], factor);
+          }
+          poly = next;
+        }
+        return poly;
+      }
+
+      function rsEncode(data, ecLen) {
+        const gen = rsPoly(ecLen);
+        const res = new Uint8Array(data.length + ecLen);
+        res.set(data);
+        for (let i = 0; i < data.length; i++) {
+          const coef = res[i];
+          if (coef !== 0) {
+            for (let j = 0; j < gen.length; j++) {
+              res[i + j] ^= gfMul(gen[j], coef);
+            }
+          }
+        }
+        return res.slice(data.length);
+      }
+
+      function buildMatrix(text) {
+        const bytes = new TextEncoder().encode(text);
+        // Use Version 4-L (33x33, max 78 bytes, 80 data codewords, 20 EC codewords)
+        // Or Version 6-L (41x41, max 134 bytes, 136 data codewords, 36 EC codewords -> 2 blocks of 68+18)
+        const useV6 = bytes.length > 74;
+        const ver = useV6 ? 6 : 4;
+        const size = ver * 4 + 17;
+        const totalDataCW = useV6 ? 136 : 80;
+
+        const bits = [];
+        const pushBits = (val, len) => {
+          for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1);
+        };
+
+        pushBits(0b0100, 4); // Byte mode
+        pushBits(bytes.length, 8);
+        for (const b of bytes) pushBits(b, 8);
+        pushBits(0, Math.min(4, totalDataCW * 8 - bits.length));
+        while (bits.length % 8 !== 0) bits.push(0);
+
+        const dataCW = [];
+        for (let i = 0; i < bits.length; i += 8) {
+          let byte = 0;
+          for (let j = 0; j < 8; j++) byte = (byte << 1) | bits[i + j];
+          dataCW.push(byte);
+        }
+        const pads = [0xec, 0x11];
+        let pIdx = 0;
+        while (dataCW.length < totalDataCW) {
+          dataCW.push(pads[pIdx % 2]);
+          pIdx++;
+        }
+
+        let finalCodewords = [];
+        if (!useV6) {
+          const ec = rsEncode(dataCW, 20);
+          finalCodewords = [...dataCW, ...ec];
+        } else {
+          const b1 = dataCW.slice(0, 68);
+          const b2 = dataCW.slice(68, 136);
+          const ec1 = rsEncode(b1, 18);
+          const ec2 = rsEncode(b2, 18);
+          for (let i = 0; i < 68; i++) finalCodewords.push(b1[i], b2[i]);
+          for (let i = 0; i < 18; i++) finalCodewords.push(ec1[i], ec2[i]);
+        }
+
+        const mod = Array.from({ length: size }, () => new Int8Array(size).fill(-1));
+        const isFunc = Array.from({ length: size }, () => new Uint8Array(size));
+
+        const setFunc = (r, c, val) => {
+          if (r >= 0 && r < size && c >= 0 && c < size) {
+            mod[r][c] = val ? 1 : 0;
+            isFunc[r][c] = 1;
+          }
+        };
+
+        const placeFinder = (tr, tc) => {
+          for (let r = -1; r <= 7; r++) {
+            for (let c = -1; c <= 7; c++) {
+              const inOuter = r >= 0 && r <= 6 && c >= 0 && c <= 6;
+              const inInner = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+              const onBorder = r === 0 || r === 6 || c === 0 || c === 6;
+              setFunc(tr + r, tc + c, inOuter && (onBorder || inInner));
+            }
+          }
+        };
+
+        placeFinder(0, 0);
+        placeFinder(0, size - 7);
+        placeFinder(size - 7, 0);
+
+        // Alignment pattern at (size - 7, size - 7)
+        const ap = size - 7;
+        for (let r = -2; r <= 2; r++) {
+          for (let c = -2; c <= 2; c++) {
+            const val = Math.abs(r) === 2 || Math.abs(c) === 2 || (r === 0 && c === 0);
+            setFunc(ap + r, ap + c, val);
+          }
+        }
+
+        // Timing patterns
+        for (let i = 8; i < size - 8; i++) {
+          setFunc(6, i, i % 2 === 0);
+          setFunc(i, 6, i % 2 === 0);
+        }
+
+        // Format info placeholders + Dark module
+        setFunc(size - 8, 8, 1);
+        for (let i = 0; i < 9; i++) {
+          if (i !== 6) {
+            setFunc(8, i, 0);
+            setFunc(i, 8, 0);
+          }
+        }
+        for (let i = 0; i < 8; i++) {
+          setFunc(8, size - 1 - i, 0);
+          setFunc(size - 1 - i, 8, 0);
+        }
+
+        // Place data bits (Mask 0: (r + c) % 2 === 0)
+        const allBits = [];
+        for (const cw of finalCodewords) {
+          for (let b = 7; b >= 0; b--) allBits.push((cw >> b) & 1);
+        }
+
+        let bitIdx = 0;
+        let dir = -1;
+        for (let right = size - 1; right >= 1; right -= 2) {
+          if (right === 6) right = 5;
+          for (let step = 0; step < size; step++) {
+            const r = dir === -1 ? size - 1 - step : step;
+            for (let lr = 0; lr < 2; lr++) {
+              const c = right - lr;
+              if (!isFunc[r][c]) {
+                const rawBit = bitIdx < allBits.length ? allBits[bitIdx++] : 0;
+                const masked = ((r + c) % 2 === 0) ? (rawBit ^ 1) : rawBit;
+                mod[r][c] = masked;
+              }
+            }
+          }
+          dir = -dir;
+        }
+
+        // Format bits for Error Level L (01) + Mask 0 (000) -> 0x77c4
+        const fmt = 0x77c4;
+        for (let i = 0; i < 15; i++) {
+          const bit = (fmt >> i) & 1;
+          if (i < 6) mod[8][i] = bit;
+          else if (i < 8) mod[8][i + 1] = bit;
+          else mod[8][size - 15 + i] = bit;
+
+          if (i < 8) mod[size - 1 - i][8] = bit;
+          else if (i < 9) mod[15 - i][8] = bit;
+          else mod[14 - i][8] = bit;
+        }
+
+        return mod;
+      }
+
+      function renderSVG(text, fg = '#FBE592', bg = '#0D0B12') {
+        const matrix = buildMatrix(text);
+        const n = matrix.length;
+        const pad = 2;
+        const dim = n + pad * 2;
+        let rects = `<rect width="${dim}" height="${dim}" fill="${bg}" rx="1.5"/>`;
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
+            if (matrix[r][c] === 1) {
+              rects += `<rect x="${c + pad}" y="${r + pad}" width="1.02" height="1.02" fill="${fg}"/>`;
+            }
+          }
+        }
+        return `<svg viewBox="0 0 ${dim} ${dim}" class="w-full h-full" shape-rendering="crispEdges">${rects}</svg>`;
+      }
+
+      return { renderSVG };
+    })();
+
+    /**
+     * Real-Time Room Sync Engine (BroadcastChannel Cross-Tab + Optional Firebase Firestore)
+     * Strictly uses in-memory state + BroadcastChannel / Firestore (never localStorage).
+     */
+    const RoomSync = (() => {
+      let roomCode = '';
+      let channel = null;
+      let connectedStudents = new Map();
+      let db = null;
+      let fbModules = null;
+      let fbRoomUnsub = null;
+      let fbActionsUnsub = null;
+      const appId = typeof __app_id !== 'undefined' ? __app_id : 'will-you-survive-ui';
+
+      async function initFirebaseIfAvailable() {
+        try {
+          if (typeof __firebase_config === 'undefined' || !__firebase_config) return;
+          const firebaseConfig = JSON.parse(__firebase_config);
+          const appMod = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js');
+          const authMod = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js');
+          const fsMod = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js');
+
+          const app = appMod.initializeApp(firebaseConfig);
+          const auth = authMod.getAuth(app);
+          db = fsMod.getFirestore(app);
+          fbModules = fsMod;
+
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await authMod.signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await authMod.signInAnonymously(auth);
+          }
+        } catch (err) {
+          // Gracefully fall back to BroadcastChannel when offline or outside Firebase env
+          db = null;
+        }
+      }
+
+      function generateCode() {
+        return String(Math.floor(100000 + Math.random() * 900000));
+      }
+
+      function getJoinURL(code = roomCode) {
+        const base = window.location.href.split('?')[0];
+        return `${base}?room=${code}&mode=student`;
+      }
+
+      function setupChannel(code) {
+        if (channel) channel.close();
+        if (typeof BroadcastChannel !== 'undefined') {
+          channel = new BroadcastChannel(`wys_room_${code}`);
+          channel.onmessage = e => handleIncomingMessage(e.data);
+        }
+      }
+
+      function broadcast(msg) {
+        if (channel) {
+          channel.postMessage({ ...msg, roomCode, ts: Date.now() });
+        }
+        if (db && fbModules && roomCode) {
+          syncToFirestore(msg);
+        }
+      }
+
+      async function syncToFirestore(msg) {
+        try {
+          const { doc, setDoc, addDoc, collection } = fbModules;
+          if (msg.type === 'HOST_STATE') {
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'wys_rooms', roomCode);
+            await setDoc(roomRef, {
+              roomCode,
+              phase: msg.phase,
+              teams: msg.teams,
+              activeTeamIdx: msg.activeTeamIdx,
+              pendingItem: msg.pendingItem || null,
+              updatedAt: Date.now()
+            }, { merge: true });
+          } else if (msg.type === 'STUDENT_JOIN' || msg.type === 'STUDENT_ACTION' || msg.type === 'STUDENT_USE_ITEM') {
+            const actCol = collection(db, 'artifacts', appId, 'public', 'data', `wys_events_${roomCode}`);
+            await addDoc(actCol, { ...msg, createdAt: Date.now() });
+          }
+        } catch (e) {
+          // Silent fallback
+        }
+      }
+
+      function subscribeFirestoreRoom(code) {
+        if (!db || !fbModules) return;
+        if (fbRoomUnsub) fbRoomUnsub();
+        if (fbActionsUnsub) fbActionsUnsub();
+
+        const { doc, collection, onSnapshot } = fbModules;
+        const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'wys_rooms', code);
+        fbRoomUnsub = onSnapshot(roomRef, snap => {
+          if (snap.exists() && AppMode.getCurrent() === 'student') {
+            StudentStudio.onHostStateReceived(snap.data());
+          }
+        }, () => {});
+
+        const actCol = collection(db, 'artifacts', appId, 'public', 'data', `wys_events_${code}`);
+        const seenIds = new Set();
+        fbActionsUnsub = onSnapshot(actCol, snap => {
+          snap.docChanges().forEach(change => {
+            if (change.type === 'added' && !seenIds.has(change.doc.id)) {
+              seenIds.add(change.doc.id);
+              const data = change.doc.data();
+              if (Date.now() - (data.createdAt || 0) < 15000) {
+                handleIncomingMessage(data);
+              }
+            }
+          });
+        }, () => {});
+      }
+
+      function handleIncomingMessage(msg) {
+        if (!msg || msg.roomCode !== roomCode) return;
+
+        if (AppMode.getCurrent() === 'teacher') {
+          if (msg.type === 'STUDENT_PING') {
+            connectedStudents.set(msg.studentId, msg.name || 'นักเรียน');
+            updateHostBadge();
+            pushHostState();
+          } else if (msg.type === 'STUDENT_JOIN') {
+            connectedStudents.set(msg.studentId, msg.team.name);
+            updateHostBadge();
+            LobbyManager.upsertStudentTeam(msg.studentId, msg.team);
+            pushHostState();
+          } else if (msg.type === 'STUDENT_ACTION') {
+            const idx = GameManager.state.teams.findIndex(t => t.studentId === msg.studentId);
+            if (idx >= 0) {
+              if (msg.action === 'greet' || msg.action === 'guard') SoundEngine.playClick();
+              if (msg.action === 'taunt') SoundEngine.playGun();
+              if (msg.action === 'dance') SoundEngine.playHeal();
+              Stage3D.playActionAnimation(msg.action, idx, idx);
+            }
+          } else if (msg.type === 'STUDENT_USE_ITEM') {
+            const srcIdx = GameManager.state.teams.findIndex(t => t.studentId === msg.studentId);
+            if (srcIdx >= 0 && srcIdx === GameManager.state.activeTeamIdx) {
+              ItemManager.useItem(msg.targetIdx);
+            }
+          }
+        } else {
+          if (msg.type === 'HOST_STATE') {
+            StudentStudio.onHostStateReceived(msg);
+          }
+        }
+      }
+
+      function updateHostBadge() {
+        const badge = document.getElementById('host-sync-status');
+        if (badge) {
+          badge.textContent = `● ออนไลน์ (${connectedStudents.size} นักเรียน)`;
+        }
+      }
+
+      function pushHostState(pendingItem = null) {
+        if (AppMode.getCurrent() !== 'teacher') return;
+        const activeTeams = GameManager.state.phase === 'playing'
+          ? GameManager.state.teams
+          : LobbyManager.config.teams;
+        broadcast({
+          type: 'HOST_STATE',
+          phase: GameManager.state.phase,
+          teams: activeTeams,
+          activeTeamIdx: GameManager.state.activeTeamIdx,
+          pendingItem
+        });
+      }
+
+      function initHostRoom(customCode = null) {
+        roomCode = customCode || generateCode();
+        connectedStudents.clear();
+        setupChannel(roomCode);
+        subscribeFirestoreRoom(roomCode);
+        renderRoomQR();
+        updateHostBadge();
+        pushHostState();
+      }
+
+      function regenerateRoomCode() {
+        SoundEngine.playClick();
+        initHostRoom();
+      }
+
+      function renderRoomQR() {
+        const codeEl = document.getElementById('lobby-room-code');
+        const modalCodeEl = document.getElementById('modal-room-code');
+        if (codeEl) codeEl.textContent = roomCode;
+        if (modalCodeEl) modalCodeEl.textContent = roomCode;
+
+        const joinUrl = getJoinURL(roomCode);
+        const svgMarkup = QRGenerator.renderSVG(joinUrl);
+        const lobbyBox = document.getElementById('lobby-qr-container');
+        const modalBox = document.getElementById('modal-qr-container');
+        if (lobbyBox) lobbyBox.innerHTML = svgMarkup;
+        if (modalBox) modalBox.innerHTML = svgMarkup;
+      }
+
+      function copyRoomLink() {
+        SoundEngine.playClick();
+        const url = getJoinURL(roomCode);
+        const tempInput = document.createElement('input');
+        tempInput.value = `${url} (รหัสห้อง: ${roomCode})`;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempInput);
+
+        const toast = document.getElementById('copy-link-toast');
+        toast.classList.remove('hidden');
+        setTimeout(() => toast.classList.add('hidden'), 2600);
+      }
+
+      function openQRProjectorModal() {
+        SoundEngine.playClick();
+        renderRoomQR();
+        document.getElementById('qr-projector-modal').classList.remove('hidden');
+      }
+
+      function closeQRProjectorModal() {
+        SoundEngine.playClick();
+        document.getElementById('qr-projector-modal').classList.add('hidden');
+      }
+
+      function openStudentTestTab() {
+        SoundEngine.playClick();
+        window.open(getJoinURL(roomCode), '_blank');
+      }
+
+      function connectStudentToRoom(code) {
+        roomCode = code;
+        setupChannel(code);
+        subscribeFirestoreRoom(code);
+      }
+
+      return {
+        initFirebaseIfAvailable,
+        initHostRoom,
+        regenerateRoomCode,
+        getRoomCode: () => roomCode,
+        connectStudentToRoom,
+        broadcast,
+        pushHostState,
+        copyRoomLink,
+        openQRProjectorModal,
+        closeQRProjectorModal,
+        openStudentTestTab
+      };
+    })();
+
+    /**
+     * =========================================================================
+     * 6. MODE SWITCHER & STUDENT ROOM JOIN + ACTION CONTROLLER
+     * =========================================================================
+     */
+    const AppMode = (() => {
+      let current = 'teacher';
+
+      function switchMode(mode) {
+        SoundEngine.playClick();
+        current = mode;
+
+        const btnT = document.getElementById('mode-btn-teacher');
+        const btnS = document.getElementById('mode-btn-student');
+
+        if (mode === 'teacher') {
+          btnT.className = 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-velvet text-goldLight border border-gold transition cursor-pointer';
+          btnS.className = 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold text-parchment/80 hover:text-white transition cursor-pointer';
+
+          StudentStudio.stopQRScanner();
+          document.getElementById('student-studio-screen').classList.add('hidden');
+          if (GameManager.state.phase === 'playing') {
+            document.getElementById('gameplay-hud').classList.remove('hidden');
+            Stage3D.syncTeams(GameManager.state.teams, GameManager.state.activeTeamIdx);
+          } else {
+            document.getElementById('lobby-screen').classList.remove('hidden');
+            Stage3D.syncTeams(LobbyManager.config.teams, -1);
+          }
+        } else {
+          btnS.className = 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-velvet text-goldLight border border-gold transition cursor-pointer';
+          btnT.className = 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold text-parchment/80 hover:text-white transition cursor-pointer';
+
+          document.getElementById('lobby-screen').classList.add('hidden');
+          document.getElementById('gameplay-hud').classList.add('hidden');
+          document.getElementById('student-studio-screen').classList.remove('hidden');
+          StudentStudio.syncStepUI();
+        }
+      }
+
+      return { switchMode, getCurrent: () => current };
+    })();
+
+    const StudentStudio = (() => {
+      const studentId = 'stu_' + Math.random().toString(36).slice(2, 10);
+      let step = 'join'; // 'join' | 'customize' | 'controller'
+      let joinedRoom = '';
+      let qrStream = null;
+      let qrScanTimer = null;
+
+      const studioChar = {
+        id: studentId,
+        studentId,
+        name: 'น้องมาเฟียดีไซน์',
+        charType: 'animal',
+        color: '#E11D48',
+        scale: 1.0,
+        hearts: 5,
+        eliminated: false,
+        isPreviewOnly: true
+      };
+
+      function init() {
+        renderCharButtons();
+        renderColorSwatches();
+      }
+
+      function syncStepUI() {
+        document.getElementById('student-step-join').classList.toggle('hidden', step !== 'join');
+        document.getElementById('student-step-customize').classList.toggle('hidden', step !== 'customize');
+        document.getElementById('student-step-controller').classList.toggle('hidden', step !== 'controller');
+
+        if (step === 'customize' || step === 'controller') {
+          updatePreview();
+        }
+      }
+
+      function quickFillCurrentHostCode() {
+        SoundEngine.playClick();
+        const code = RoomSync.getRoomCode();
+        if (code) {
+          document.getElementById('stu-room-code-input').value = code;
+        }
+      }
+
+      function joinRoom(prefillCode = null) {
+        const inputEl = document.getElementById('stu-room-code-input');
+        const errEl = document.getElementById('stu-join-error');
+        const code = (prefillCode || inputEl.value || '').trim().replace(/\D/g, '');
+
+        if (code.length !== 6) {
+          SoundEngine.playWrong();
+          errEl.textContent = '⚠️ กรุณากรอกรหัสเข้าห้องให้ครบ 6 หลัก';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        SoundEngine.playCorrect();
+        errEl.classList.add('hidden');
+        stopQRScanner();
+
+        joinedRoom = code;
+        inputEl.value = code;
+        RoomSync.connectStudentToRoom(code);
+        RoomSync.broadcast({ type: 'STUDENT_PING', studentId, name: studioChar.name });
+
+        document.getElementById('stu-connected-room-badge').textContent = `ห้อง: ${code}`;
+        document.getElementById('ctrl-room-tag').textContent = `ROOM ${code}`;
+
+        step = 'customize';
+        syncStepUI();
+      }
+
+      async function toggleQRScanner() {
+        SoundEngine.playClick();
+        const box = document.getElementById('stu-qr-scanner-box');
+        if (!box.classList.contains('hidden')) {
+          stopQRScanner();
+          return;
+        }
+        box.classList.remove('hidden');
+        const video = document.getElementById('stu-qr-video');
+        const hint = document.getElementById('stu-qr-scan-hint');
+
+        try {
+          qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+          video.srcObject = qrStream;
+          await video.play();
+          hint.textContent = 'ส่องกล้องไปที่ QR Code บนหน้าจอคุณครู...';
+
+          if ('BarcodeDetector' in window) {
+            const detector = new BarcodeDetector({ formats: ['qr_code'] });
+            qrScanTimer = setInterval(async () => {
+              try {
+                const codes = await detector.detect(video);
+                if (codes.length > 0) {
+                  const raw = codes[0].rawValue || '';
+                  const match = raw.match(/room=(\d{6})/) || raw.match(/(\d{6})/);
+                  if (match) {
+                    joinRoom(match[1]);
+                  }
+                }
+              } catch (e) {}
+            }, 400);
+          } else {
+            hint.textContent = 'เบราว์เซอร์นี้ไม่รองรับการถอดรหัส QR อัตโนมัติ กรุณาพิมพ์รหัส 6 หลักด้านบน';
+          }
+        } catch (err) {
+          hint.textContent = 'ไม่สามารถเข้าถึงกล้องได้ กรุณาพิมพ์รหัสห้อง 6 หลักด้านบน';
+        }
+      }
+
+      function stopQRScanner() {
+        clearInterval(qrScanTimer);
+        if (qrStream) {
+          qrStream.getTracks().forEach(t => t.stop());
+          qrStream = null;
+        }
+        const box = document.getElementById('stu-qr-scanner-box');
+        if (box) box.classList.add('hidden');
+      }
+
+      function renderCharButtons() {
+        const grid = document.getElementById('stu-char-grid');
+        grid.innerHTML = CHARACTER_TYPES.map(c => `
+          <button type="button" onclick="StudentStudio.setCharType('${c.id}')"
+            class="px-2.5 py-2 rounded-xl border text-left text-xs font-bold transition cursor-pointer ${
+              studioChar.charType === c.id
+                ? 'border-2 border-gold bg-velvet text-goldLight shadow'
+                : 'border-gold/35 bg-obsidian/80 text-parchment/85 hover:border-gold'
+            }">
+            ${c.icon} ${c.name}
+          </button>
+        `).join('');
+      }
+
+      function renderColorSwatches() {
+        const grid = document.getElementById('stu-color-grid');
+        grid.innerHTML = TEAM_COLORS.map(col => `
+          <button type="button" onclick="StudentStudio.setColor('${col.hex}')"
+            title="${col.name}"
+            class="w-7 h-7 rounded-full transition transform hover:scale-110 cursor-pointer ${
+              studioChar.color === col.hex ? 'ring-2 ring-white scale-110' : 'opacity-80'
+            }"
+            style="background-color: ${col.hex}">
+          </button>
+        `).join('');
+      }
+
+      function setCharType(charId) {
+        SoundEngine.playClick();
+        studioChar.charType = charId;
+        renderCharButtons();
+        updatePreview();
+      }
+
+      function setColor(hex) {
+        SoundEngine.playClick();
+        studioChar.color = hex;
+        renderColorSwatches();
+        updatePreview();
+      }
+
+      function setScale(s) {
+        SoundEngine.playClick();
+        studioChar.scale = s;
+        document.querySelectorAll('.stu-scale-btn').forEach(btn => {
+          const active = Number(btn.dataset.scale) === s;
+          btn.className = active
+            ? 'stu-scale-btn py-1.5 rounded-xl border-2 border-gold bg-velvet text-goldLight text-xs font-bold cursor-pointer'
+            : 'stu-scale-btn py-1.5 rounded-xl border border-gold/40 bg-obsidian text-xs font-bold cursor-pointer';
+        });
+        updatePreview();
+      }
+
+      function updatePreview() {
+        const inputEl = document.getElementById('stu-name-input');
+        studioChar.name = (inputEl && inputEl.value.trim()) || 'นักเรียนดีไซเนอร์';
+        Stage3D.syncTeams([studioChar], 0);
+      }
+
+      function joinStageWithCharacter() {
+        SoundEngine.playCorrect();
+        const inputEl = document.getElementById('stu-name-input');
+        studioChar.name = (inputEl && inputEl.value.trim()) || 'นักเรียนดีไซเนอร์';
+
+        RoomSync.broadcast({
+          type: 'STUDENT_JOIN',
+          studentId,
+          team: {
+            id: studentId,
+            studentId,
+            name: studioChar.name,
+            charType: studioChar.charType,
+            color: studioChar.color,
+            scale: studioChar.scale,
+            hearts: 5,
+            eliminated: false
+          }
+        });
+
+        document.getElementById('ctrl-team-name').textContent = studioChar.name;
+        step = 'controller';
+        syncStepUI();
+      }
+
+      function backToCustomize() {
+        SoundEngine.playClick();
+        step = 'customize';
+        syncStepUI();
+      }
+
+      function leaveRoom() {
+        SoundEngine.playClick();
+        joinedRoom = '';
+        step = 'join';
+        syncStepUI();
+      }
+
+      function sendStageAction(actionName) {
+        SoundEngine.startBGM();
+        if (actionName === 'greet' || actionName === 'guard') SoundEngine.playClick();
+        if (actionName === 'taunt') SoundEngine.playGun();
+        if (actionName === 'dance') SoundEngine.playHeal();
+
+        Stage3D.playActionAnimation(actionName, 0, 0);
+        RoomSync.broadcast({
+          type: 'STUDENT_ACTION',
+          studentId,
+          action: actionName
+        });
+
+        const fb = document.getElementById('ctrl-action-feedback');
+        const labels = {
+          greet: '👋 ส่งท่าทักทายขึ้นเวทีแล้ว!',
+          taunt: '😎 ส่งท่าข่มขวัญขึ้นเวทีแล้ว!',
+          dance: '💃 ส่งท่าเต้นฉลองขึ้นเวทีแล้ว!',
+          guard: '🛡️ ส่งท่าตั้งการ์ดขึ้นเวทีแล้ว!'
+        };
+        fb.textContent = labels[actionName] || 'ส่งคำสั่ง Action แล้ว!';
+      }
+
+      function triggerRemoteItem(targetIdx) {
+        SoundEngine.playClick();
+        RoomSync.broadcast({
+          type: 'STUDENT_USE_ITEM',
+          studentId,
+          targetIdx
+        });
+        document.getElementById('ctrl-item-active-box').classList.add('hidden');
+        document.getElementById('ctrl-item-locked-msg').classList.remove('hidden');
+        document.getElementById('ctrl-action-feedback').textContent = '🚀 สั่งใช้งานไอเท็มบนเวทีหลักแล้ว!';
+      }
+
+      function onHostStateReceived(hostData) {
+        if (!hostData || !Array.isArray(hostData.teams)) return;
+        const myIdx = hostData.teams.findIndex(t => t.studentId === studentId);
+        if (myIdx >= 0) {
+          const me = hostData.teams[myIdx];
+          studioChar.hearts = me.hearts;
+          studioChar.eliminated = me.eliminated;
+          document.getElementById('ctrl-team-name').textContent = me.name;
+          document.getElementById('ctrl-hearts-display').textContent = me.eliminated
+            ? '💀 ถูกคัดออกจากเกมแล้ว'
+            : `${'💖'.repeat(Math.min(me.hearts, 6))} (${me.hearts} หัวใจ)`;
+        }
+
+        // Check if teacher briefcase unlocked an item for this student's team!
+        const lockedMsg = document.getElementById('ctrl-item-locked-msg');
+        const activeBox = document.getElementById('ctrl-item-active-box');
+        if (hostData.pendingItem && hostData.pendingItem.studentId === studentId) {
+          lockedMsg.classList.add('hidden');
+          activeBox.classList.remove('hidden');
+          document.getElementById('ctrl-item-title').textContent = `${hostData.pendingItem.emoji} ${hostData.pendingItem.name}`;
+          document.getElementById('ctrl-item-desc').textContent = hostData.pendingItem.desc;
+
+          const targetsGrid = document.getElementById('ctrl-item-targets');
+          if (hostData.pendingItem.id === 'heart') {
+            targetsGrid.innerHTML = `
+              <button type="button" onclick="StudentStudio.triggerRemoteItem(${myIdx})"
+                class="w-full py-2.5 px-3 rounded-xl btn-mafia-gold font-extrabold text-xs cursor-pointer">
+                💖 กดรับ +1 หัวใจให้ทีมตัวเอง!
+              </button>
+            `;
+          } else {
+            const opponents = hostData.teams
+              .map((t, idx) => ({ t, idx }))
+              .filter(x => x.idx !== myIdx && !x.t.eliminated && x.t.hearts > 0);
+            targetsGrid.innerHTML = opponents.map(({ t, idx }) => `
+              <button type="button" onclick="StudentStudio.triggerRemoteItem(${idx})"
+                class="w-full py-2 px-3 rounded-xl bg-velvet border border-gold text-left text-xs font-bold text-white flex items-center justify-between hover:brightness-110 cursor-pointer">
+                <span>🎯 โจมตี: ${t.name}</span>
+                <span class="text-pink-300">💖 x${t.hearts}</span>
+              </button>
+            `).join('');
+          }
+        } else {
+          lockedMsg.classList.remove('hidden');
+          activeBox.classList.add('hidden');
+        }
+      }
+
+      return {
+        init,
+        syncStepUI,
+        quickFillCurrentHostCode,
+        joinRoom,
+        toggleQRScanner,
+        stopQRScanner,
+        setCharType,
+        setColor,
+        setScale,
+        updatePreview,
+        joinStageWithCharacter,
+        backToCustomize,
+        leaveRoom,
+        sendStageAction,
+        triggerRemoteItem,
+        onHostStateReceived
+      };
+    })();
+
+    /**
+     * =========================================================================
+     * 7. LOBBY MANAGER (SELECTABLE PLAYER REMOVAL + LIVE STUDENT SYNC)
+     * =========================================================================
+     */
+    const LobbyManager = (() => {
+      const defaultNames = [
+        'แก๊งเจ้าพ่อแมวเหมียว',
+        'แก๊งภูติเลย์เอาต์',
+        'แก๊งมาเฟียหัวใจทอง',
+        'แก๊งปีศาจพิกเซล',
+        'แก๊งผีน้อยมินิมอล',
+        'แก๊งบอทดีไซน์',
+        'แก๊งมังกรเจ้าแห่งสี',
+        'แก๊งแวมไพร์ดาร์กโหมด'
+      ];
+
+      const config = {
+        teams: [],
+        difficulty: 'easy', // Default to Easy for smooth classroom start
+        totalMinutes: 25,
+        unlimitedTime: false,
+        questionSeconds: 15
+      };
+
+      function init() {
+        for (let i = 0; i < 5; i++) {
+          config.teams.push({
+            id: 'team_' + (i + 1),
+            name: defaultNames[i],
+            charType: CHARACTER_TYPES[i % CHARACTER_TYPES.length].id,
+            color: TEAM_COLORS[i % TEAM_COLORS.length].hex,
+            scale: 1.0,
+            hearts: 5,
+            eliminated: false
+          });
+        }
+        renderTeamList();
+        updateRuleButtonsUI();
+        Stage3D.syncTeams(config.teams, -1);
+      }
+
+      function addTeam() {
+        if (config.teams.length >= 8) return;
+        SoundEngine.playClick();
+        const idx = config.teams.length;
+        const usedChars = new Set(config.teams.map(t => t.charType));
+        const freeChar = CHARACTER_TYPES.find(c => !usedChars.has(c.id)) || CHARACTER_TYPES[idx % CHARACTER_TYPES.length];
+        const freeColor = TEAM_COLORS[idx % TEAM_COLORS.length];
+
+        config.teams.push({
+          id: 'team_' + Date.now() + '_' + idx,
+          name: defaultNames[idx] || `แก๊งทีมที่ ${idx + 1}`,
+          charType: freeChar.id,
+          color: freeColor.hex,
+          scale: 1.0,
+          hearts: 5,
+          eliminated: false
+        });
+        renderTeamList();
+        Stage3D.syncTeams(config.teams, -1);
+      }
+
+      // Removes a specific team chosen by the teacher (enforcing at least 2 teams)
+      function removeSpecificTeam(idx) {
+        if (config.teams.length <= 2 || !config.teams[idx]) return;
+        SoundEngine.playClick();
+        config.teams.splice(idx, 1);
+        renderTeamList();
+        Stage3D.syncTeams(config.teams, -1);
+        RoomSync.pushHostState();
+      }
+
+      // Adds or updates a student's custom 2.5D character when they join via Room Code / QR
+      function upsertStudentTeam(studentId, teamData) {
+        const existingIdx = config.teams.findIndex(t => t.studentId === studentId || t.id === studentId);
+        if (existingIdx >= 0) {
+          config.teams[existingIdx] = {
+            ...config.teams[existingIdx],
+            name: teamData.name || config.teams[existingIdx].name,
+            charType: teamData.charType || config.teams[existingIdx].charType,
+            color: teamData.color || config.teams[existingIdx].color,
+            scale: teamData.scale || 1.0
+          };
+        } else if (config.teams.length < 8) {
+          config.teams.push({
+            id: studentId,
+            studentId,
+            name: teamData.name || 'ทีมนักเรียนใหม่',
+            charType: teamData.charType || 'animal',
+            color: teamData.color || TEAM_COLORS[config.teams.length % TEAM_COLORS.length].hex,
+            scale: teamData.scale || 1.0,
+            hearts: 5,
+            eliminated: false
+          });
+        } else {
+          // Replace the last default AI/teacher placeholder slot if full at 8 teams
+          const replaceableIdx = [...config.teams].reverse().findIndex(t => !t.studentId);
+          if (replaceableIdx >= 0) {
+            const actualIdx = config.teams.length - 1 - replaceableIdx;
+            config.teams[actualIdx] = {
+              id: studentId,
+              studentId,
+              name: teamData.name || 'ทีมนักเรียนใหม่',
+              charType: teamData.charType || 'animal',
+              color: teamData.color || TEAM_COLORS[actualIdx % TEAM_COLORS.length].hex,
+              scale: teamData.scale || 1.0,
+              hearts: 5,
+              eliminated: false
+            };
+          }
+        }
+        renderTeamList();
+        if (GameManager.state.phase === 'lobby') {
+          Stage3D.syncTeams(config.teams, -1);
+        }
+      }
+
+      function updateTeamName(idx, val) {
+        if (!config.teams[idx]) return;
+        config.teams[idx].name = val.trim() || `แก๊งทีมที่ ${idx + 1}`;
+        Stage3D.syncTeams(config.teams, -1);
+        RoomSync.pushHostState();
+      }
+
+      function updateTeamChar(idx, charId) {
+        if (!config.teams[idx]) return;
+        SoundEngine.playClick();
+        config.teams[idx].charType = charId;
+        Stage3D.syncTeams(config.teams, -1);
+        RoomSync.pushHostState();
+      }
+
+      function updateTeamColor(idx, hex) {
+        if (!config.teams[idx]) return;
+        SoundEngine.playClick();
+        config.teams[idx].color = hex;
+        renderTeamList();
+        Stage3D.syncTeams(config.teams, -1);
+        RoomSync.pushHostState();
+      }
+
+      function renderTeamList() {
+        const container = document.getElementById('lobby-team-list');
+        document.getElementById('team-count-badge').textContent = `${config.teams.length} ทีม`;
+        document.getElementById('btn-add-team').disabled = config.teams.length >= 8;
+        const canDelete = config.teams.length > 2;
+
+        container.innerHTML = config.teams.map((team, idx) => `
+          <div class="p-2.5 rounded-xl bg-obsidian/85 border border-gold/45 flex flex-col gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-black text-obsidian shrink-0"
+                style="background-color: ${team.color}">
+                ${idx + 1}
+              </span>
+              <input type="text" value="${team.name.replace(/"/g, '&quot;')}"
+                onchange="LobbyManager.updateTeamName(${idx}, this.value)"
+                class="flex-1 min-w-0 bg-black/50 border border-gold/40 rounded-lg px-2.5 py-1 text-xs sm:text-sm font-semibold text-white focus:outline-none focus:border-gold" />
+              <select onchange="LobbyManager.updateTeamChar(${idx}, this.value)"
+                class="bg-velvet/90 border border-gold/60 rounded-lg px-2 py-1 text-xs font-medium text-goldLight focus:outline-none cursor-pointer">
+                ${CHARACTER_TYPES.map(c => `
+                  <option value="${c.id}" ${c.id === team.charType ? 'selected' : ''}>
+                    ${c.icon} ${c.name}
+                  </option>
+                `).join('')}
+              </select>
+              <!-- Dedicated Per-Team Delete Button -->
+              <button type="button" onclick="LobbyManager.removeSpecificTeam(${idx})"
+                ${canDelete ? '' : 'disabled'}
+                title="${canDelete ? 'ลบทีมนี้ออกจากรายการ' : 'ต้องมีอย่างน้อย 2 ทีม'}"
+                class="px-2 py-1 rounded-lg border text-xs font-bold transition ${
+                  canDelete
+                    ? 'bg-red-950/90 border-red-400/70 text-red-200 hover:bg-red-700 hover:text-white cursor-pointer'
+                    : 'bg-zinc-900 border-zinc-700 text-zinc-600 cursor-not-allowed'
+                }">
+                🗑️
+              </button>
+            </div>
+            <div class="flex items-center justify-between pl-8">
+              <span class="text-[10px] text-parchment/65">สีประจำแก๊ง:</span>
+              <div class="flex items-center gap-1.5">
+                ${TEAM_COLORS.map(col => `
+                  <button type="button" onclick="LobbyManager.updateTeamColor(${idx}, '${col.hex}')"
+                    title="${col.name}"
+                    class="w-5 h-5 rounded-full transition transform hover:scale-125 cursor-pointer ${team.color === col.hex ? 'ring-2 ring-white scale-110' : 'opacity-75'}"
+                    style="background-color: ${col.hex}">
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function setDifficulty(diff) {
+        SoundEngine.playClick();
+        config.difficulty = diff;
+        updateRuleButtonsUI();
+      }
+
+      function stepDuration(delta) {
+        SoundEngine.playClick();
+        config.unlimitedTime = false;
+        config.totalMinutes = Math.max(20, Math.min(90, config.totalMinutes + delta));
+        updateRuleButtonsUI();
+      }
+
+      function toggleUnlimitedTime() {
+        SoundEngine.playClick();
+        config.unlimitedTime = !config.unlimitedTime;
+        updateRuleButtonsUI();
+      }
+
+      function setQuestionTime(sec) {
+        SoundEngine.playClick();
+        config.questionSeconds = sec;
+        updateRuleButtonsUI();
+      }
+
+      function updateRuleButtonsUI() {
+        document.querySelectorAll('.diff-btn').forEach(btn => {
+          const active = btn.dataset.diff === config.difficulty;
+          btn.className = active
+            ? 'diff-btn py-2 px-2 rounded-xl border-2 border-gold bg-velvet text-goldLight text-xs font-bold shadow cursor-pointer'
+            : 'diff-btn py-2 px-2 rounded-xl border border-gold/30 bg-obsidian/70 text-parchment/75 text-xs font-medium hover:border-gold/70 cursor-pointer';
+        });
+
+        const durDisplay = document.getElementById('duration-display');
+        const unlimBtn = document.getElementById('btn-unlimited-time');
+        if (config.unlimitedTime) {
+          durDisplay.textContent = '♾️ ไม่จำกัด';
+          unlimBtn.classList.add('bg-velvet', 'border-gold', 'text-goldLight');
+        } else {
+          durDisplay.textContent = `${config.totalMinutes} นาที`;
+          unlimBtn.classList.remove('bg-velvet', 'border-gold', 'text-goldLight');
+        }
+
+        document.querySelectorAll('.qtime-btn').forEach(btn => {
+          const active = Number(btn.dataset.sec) === config.questionSeconds;
+          btn.className = active
+            ? 'qtime-btn py-2 rounded-lg border-2 border-gold bg-velvet text-goldLight text-xs font-bold shadow cursor-pointer'
+            : 'qtime-btn py-2 rounded-lg border border-gold/30 bg-obsidian/70 text-parchment/75 text-xs font-medium hover:border-gold/70 cursor-pointer';
+        });
+      }
+
+      return {
+        config,
+        init,
+        addTeam,
+        removeSpecificTeam,
+        upsertStudentTeam,
+        updateTeamName,
+        updateTeamChar,
+        updateTeamColor,
+        setDifficulty,
+        stepDuration,
+        toggleUnlimitedTime,
+        setQuestionTime
+      };
+    })();
+
+    /**
+     * =========================================================================
+     * 7. GAMEPLAY STATE & TURN MANAGER
+     * =========================================================================
+     */
+    const GameManager = (() => {
+      const state = {
+        phase: 'lobby',
+        teams: [],
+        activeTeamIdx: 0,
+        questionQueue: [],
+        questionNumber: 1,
+        bombsSpawned: 0,
+        maxBombsPerGame: 2,
+        totalSecondsLeft: 0,
+        totalTimerInterval: null
+      };
+
+      function shuffle(arr) {
+        const copy = [...arr];
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function startGame() {
+        SoundEngine.startBGM();
+        SoundEngine.setUrgency(false);
+        SoundEngine.playClick();
+
+        state.teams = LobbyManager.config.teams.map(t => ({
+          ...t,
+          hearts: 5,
+          eliminated: false
+        }));
+        state.activeTeamIdx = 0;
+        state.questionNumber = 1;
+        state.bombsSpawned = 0;
+        state.maxBombsPerGame = Math.random() < 0.5 ? 1 : 2;
+        state.phase = 'playing';
+
+        const diff = LobbyManager.config.difficulty;
+        const pool = diff === 'random'
+          ? QUESTION_BANK
+          : QUESTION_BANK.filter(q => q.diff === diff);
+        state.questionQueue = shuffle(pool);
+
+        const diffMap = { easy: 'ง่ายมาก (Easy)', medium: 'ปานกลาง (Medium)', hard: 'ยาก (Hard)', random: 'สุ่มทุกระดับ' };
+        document.getElementById('hud-diff-label').textContent = diffMap[diff];
+
+        document.getElementById('lobby-screen').classList.add('hidden');
+        document.getElementById('student-studio-screen').classList.add('hidden');
+        document.getElementById('victory-screen').classList.add('hidden');
+        document.getElementById('gameplay-hud').classList.remove('hidden');
+
+        Stage3D.syncTeams(state.teams, state.activeTeamIdx);
+        updateHUD();
+        startTotalTimer();
+        RoomSync.pushHostState();
+      }
+
+      function startTotalTimer() {
+        clearInterval(state.totalTimerInterval);
+        const timerEl = document.getElementById('hud-total-timer');
+        if (LobbyManager.config.unlimitedTime) {
+          timerEl.textContent = '♾️ UNLIMITED';
+          return;
+        }
+        state.totalSecondsLeft = LobbyManager.config.totalMinutes * 60;
+        renderTotalTime();
+
+        state.totalTimerInterval = setInterval(() => {
+          if (state.phase !== 'playing') return;
+          state.totalSecondsLeft--;
+          renderTotalTime();
+          if (state.totalSecondsLeft <= 0) {
+            clearInterval(state.totalTimerInterval);
+            triggerVictory('หมดเวลาการแข่งขันรวมแล้ว!');
+          }
+        }, 1000);
+      }
+
+      function renderTotalTime() {
+        const m = Math.floor(state.totalSecondsLeft / 60);
+        const s = state.totalSecondsLeft % 60;
+        document.getElementById('hud-total-timer').textContent =
+          `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      function selectActiveTeam(idx) {
+        if (state.teams[idx] && !state.teams[idx].eliminated) {
+          SoundEngine.playClick();
+          state.activeTeamIdx = idx;
+          Stage3D.highlightActiveTurn(idx);
+          updateHUD();
+        }
+      }
+
+      function advanceTurn() {
+        const aliveTeams = state.teams.filter(t => !t.eliminated && t.hearts > 0);
+        if (aliveTeams.length <= 1) {
+          triggerVictory('เหลือผู้รอดชีวิตเพียงหนึ่งเดียวบนเวที!');
+          return;
+        }
+
+        const total = state.teams.length;
+        for (let step = 1; step <= total; step++) {
+          const nextIdx = (state.activeTeamIdx + step) % total;
+          if (!state.teams[nextIdx].eliminated && state.teams[nextIdx].hearts > 0) {
+            state.activeTeamIdx = nextIdx;
+            break;
+          }
+        }
+
+        state.questionNumber++;
+        Stage3D.highlightActiveTurn(state.activeTeamIdx);
+        updateHUD();
+        RoomSync.pushHostState();
+      }
+
+      function updateHUD() {
+        const activeTeam = state.teams[state.activeTeamIdx];
+        document.getElementById('hud-q-index').textContent = state.questionNumber;
+        if (activeTeam) {
+          document.getElementById('hud-turn-team').textContent = activeTeam.name;
+          document.getElementById('hud-turn-dot').style.backgroundColor = activeTeam.color;
+        }
+
+        const cardsContainer = document.getElementById('hud-team-cards');
+        cardsContainer.innerHTML = state.teams.map((t, idx) => {
+          const isTurn = idx === state.activeTeamIdx && !t.eliminated;
+          const charObj = CHARACTER_TYPES.find(c => c.id === t.charType);
+          return `
+            <button type="button" onclick="GameManager.selectActiveTeam(${idx})"
+              class="p-2 rounded-xl text-left transition cursor-pointer ${
+                t.eliminated
+                  ? 'bg-black/65 border border-zinc-700 opacity-50'
+                  : isTurn
+                    ? 'bg-velvet/95 border-2 border-gold shadow-[0_0_16px_rgba(212,175,55,0.5)] scale-[1.03]'
+                    : 'deco-panel hover:border-gold'
+              }">
+              <div class="flex items-center justify-between gap-1 mb-0.5">
+                <span class="text-xs font-bold truncate text-white">${charObj ? charObj.icon : ''} ${t.name}</span>
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${t.color}"></span>
+              </div>
+              <div class="text-xs font-extrabold ${t.eliminated ? 'text-red-400' : 'text-pink-300'}">
+                ${t.eliminated ? '💀 ถูกคัดออก' : '💖'.repeat(Math.min(t.hearts, 6)) + ` (${t.hearts})`}
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+
+      function endGameEarly() {
+        SoundEngine.playClick();
+        triggerVictory('สรุปผลการแข่งขันประจำคาบเรียน!');
+      }
+
+      function triggerVictory(reasonText) {
+        state.phase = 'victory';
+        SoundEngine.setUrgency(false);
+        clearInterval(state.totalTimerInterval);
+
+        document.getElementById('question-modal').classList.add('hidden');
+        document.getElementById('briefcase-modal').classList.add('hidden');
+        document.getElementById('newspaper-modal').classList.add('hidden');
+        document.getElementById('gameplay-hud').classList.add('hidden');
+
+        const sorted = [...state.teams].sort((a, b) => b.hearts - a.hearts);
+        const champion = sorted[0];
+
+        document.getElementById('victory-winner-subtitle').textContent =
+          `${reasonText} — แชมป์ได้แก่ "${champion.name}" (💖 ${champion.hearts} ดวง)!`;
+
+        const medals = ['🥇 อันดับ 1 (แชมป์)', '🥈 อันดับ 2', '🥉 อันดับ 3'];
+        document.getElementById('victory-standings').innerHTML = sorted.slice(0, 3).map((t, i) => `
+          <div class="p-3 rounded-2xl bg-obsidian/90 border-2 ${i === 0 ? 'border-gold' : 'border-gold/40'} text-center">
+            <div class="text-xs font-bold text-goldLight">${medals[i]}</div>
+            <div class="text-base sm:text-lg font-extrabold text-white truncate mt-0.5">${t.name}</div>
+            <div class="text-sm font-bold text-pink-300 mt-1">
+              ${t.hearts > 0 ? '💖'.repeat(Math.min(t.hearts, 6)) + ` (${t.hearts} หัวใจ)` : '💀 ถูกคัดออก'}
+            </div>
+          </div>
+        `).join('');
+
+        document.getElementById('victory-screen').classList.remove('hidden');
+        Stage3D.showVictoryPodium(sorted);
+        SoundEngine.playVictory();
+
+        if (typeof confetti === 'function') {
+          confetti({ particleCount: 130, spread: 85, origin: { y: 0.6 } });
+        }
+      }
+
+      function returnToLobby() {
+        SoundEngine.playClick();
+        SoundEngine.setUrgency(false);
+        clearInterval(state.totalTimerInterval);
+        state.phase = 'lobby';
+        document.getElementById('victory-screen').classList.add('hidden');
+        document.getElementById('gameplay-hud').classList.add('hidden');
+        document.getElementById('lobby-screen').classList.remove('hidden');
+        Stage3D.syncTeams(LobbyManager.config.teams, -1);
+      }
+
+      return {
+        state,
+        startGame,
+        selectActiveTeam,
+        advanceTurn,
+        updateHUD,
+        endGameEarly,
+        triggerVictory,
+        returnToLobby
+      };
+    })();
+
+    /**
+     * =========================================================================
+     * 8. QUIZ ENGINE (SHORT CHOICES + ESCALATING MUSIC TENSION)
+     * =========================================================================
+     */
+    const QuizManager = (() => {
+      let currentQ = null;
+      let timerInterval = null;
+      let timeLeft = 15;
+      let answered = false;
+
+      const thaiLabels = ['ก', 'ข', 'ค', 'ง'];
+
+      function presentQuestion() {
+        SoundEngine.playClick();
+        SoundEngine.setUrgency(true); // Escalates BGM tempo during question!
+        answered = false;
+
+        if (GameManager.state.questionQueue.length === 0) {
+          const diff = LobbyManager.config.difficulty;
+          const pool = diff === 'random'
+            ? QUESTION_BANK
+            : QUESTION_BANK.filter(q => q.diff === diff);
+          GameManager.state.questionQueue = [...pool].sort(() => Math.random() - 0.5);
+        }
+
+        currentQ = GameManager.state.questionQueue.pop();
+        const activeTeam = GameManager.state.teams[GameManager.state.activeTeamIdx];
+
+        document.getElementById('q-team-badge').style.backgroundColor = activeTeam.color;
+        document.getElementById('q-team-name').textContent = activeTeam.name;
+        document.getElementById('q-topic-badge').textContent = `หมวด: ${currentQ.topic}`;
+
+        const diffNames = { easy: 'ง่ายมาก (Easy)', medium: 'ปานกลาง (Medium)', hard: 'ยาก (Hard)' };
+        document.getElementById('q-diff-badge').textContent = `ระดับ: ${diffNames[currentQ.diff]}`;
+        document.getElementById('q-question-text').textContent = currentQ.q;
+
+        document.getElementById('q-feedback-bar').classList.add('hidden');
+
+        // Shuffle choices so answer position varies randomly
+        const correctText = currentQ.choices[currentQ.answer];
+        const shuffledChoices = [...currentQ.choices].sort(() => Math.random() - 0.5);
+        currentQ._shuffledCorrectIdx = shuffledChoices.indexOf(correctText);
+
+        const grid = document.getElementById('q-choices-grid');
+        grid.innerHTML = shuffledChoices.map((text, idx) => `
+          <button type="button" id="choice-btn-${idx}" onclick="QuizManager.submitAnswer(${idx})"
+            class="choice-btn p-4 rounded-2xl text-left flex items-center gap-3.5 cursor-pointer">
+            <span class="w-9 h-9 rounded-xl bg-velvet border border-gold text-goldLight font-extrabold text-base flex items-center justify-center shrink-0">
+              ${thaiLabels[idx]}
+            </span>
+            <span class="text-base sm:text-lg font-bold text-parchment leading-snug">
+              ${text}
+            </span>
+          </button>
+        `).join('');
+
+        timeLeft = LobbyManager.config.questionSeconds;
+        updateTimerUI();
+        document.getElementById('question-modal').classList.remove('hidden');
+
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+          if (answered) return;
+          timeLeft--;
+          updateTimerUI();
+          if (timeLeft <= 4 && timeLeft > 0) {
+            SoundEngine.playTick(true);
+          } else if (timeLeft > 4) {
+            SoundEngine.playTick(false);
+          }
+
+          if (timeLeft <= 0) {
+            clearInterval(timerInterval);
+            handleTimeoutOrWrong(-1, true);
+          }
+        }, 1000);
+      }
+
+      function updateTimerUI() {
+        const el = document.getElementById('q-timer-text');
+        const box = document.getElementById('q-timer-box');
+        el.textContent = timeLeft;
+        if (timeLeft <= 4) {
+          box.classList.add('animate-pulse', 'border-red-400');
+        } else {
+          box.classList.remove('animate-pulse', 'border-red-400');
+        }
+      }
+
+      function submitAnswer(selectedIdx) {
+        if (answered) return;
+        answered = true;
+        clearInterval(timerInterval);
+        SoundEngine.setUrgency(false);
+
+        const isCorrect = selectedIdx === currentQ._shuffledCorrectIdx;
+        if (isCorrect) {
+          SoundEngine.playCorrect();
+          const btn = document.getElementById(`choice-btn-${selectedIdx}`);
+          btn.style.borderColor = '#10B981';
+          btn.style.background = 'linear-gradient(145deg, #064E3B, #022C22)';
+
+          setTimeout(() => {
+            document.getElementById('question-modal').classList.add('hidden');
+            ItemManager.prepareBriefcase();
+          }, 550);
+        } else {
+          handleTimeoutOrWrong(selectedIdx, false);
+        }
+      }
+
+      function handleTimeoutOrWrong(selectedIdx, isTimeout) {
+        answered = true;
+        SoundEngine.setUrgency(false);
+        SoundEngine.playWrong();
+
+        if (selectedIdx >= 0) {
+          const wrongBtn = document.getElementById(`choice-btn-${selectedIdx}`);
+          wrongBtn.style.borderColor = '#EF4444';
+          wrongBtn.style.background = 'linear-gradient(145deg, #7F1D1D, #450A0A)';
+        }
+
+        const rightBtn = document.getElementById(`choice-btn-${currentQ._shuffledCorrectIdx}`);
+        if (rightBtn) {
+          rightBtn.style.borderColor = '#10B981';
+          rightBtn.style.background = 'linear-gradient(145deg, #064E3B, #022C22)';
+        }
+
+        const prefix = isTimeout ? '⏰ หมดเวลาตอบคำถาม!' : '❌ ตอบผิด! ไม่ได้รับไอเท็มในรอบนี้';
+        document.getElementById('q-feedback-text').innerHTML =
+          `<span class="text-amber-300 font-bold">${prefix}</span> — <span class="text-emerald-300">เฉลย (${thaiLabels[currentQ._shuffledCorrectIdx]}):</span> ${currentQ.tip}`;
+        document.getElementById('q-feedback-bar').classList.remove('hidden');
+      }
+
+      function closeQuestionAfterWrong() {
+        SoundEngine.playClick();
+        document.getElementById('question-modal').classList.add('hidden');
+        GameManager.advanceTurn();
+      }
+
+      return {
+        presentQuestion,
+        submitAnswer,
+        closeQuestionAfterWrong
+      };
+    })();
+
+    /**
+     * =========================================================================
+     * 9. MAFIA BRIEFCASE ITEM SYSTEM & NEWSPAPER POPUP
+     * =========================================================================
+     */
+    const ItemManager = (() => {
+      let currentItem = null;
+
+      const ITEMS = {
+        heart: {
+          id: 'heart',
+          emoji: '💖',
+          name: 'หัวใจมาเฟีย (+1 หัวใจ)',
+          desc: 'ฟื้นฟูพลังชีวิตให้ทีมของคุณเพิ่มขึ้น +1 ดวงทันที!',
+          svg: SVGAssets.heart
+        },
+        gun: {
+          id: 'gun',
+          emoji: '🔫',
+          name: 'ปืนกลทอมมี่ (-1 หัวใจ)',
+          desc: 'เลือกยิงทีมคู่แข่ง 1 ทีม เพื่อลดพลังชีวิตเป้าหมาย 1 หัวใจ!',
+          svg: SVGAssets.gun
+        },
+        poison: {
+          id: 'poison',
+          emoji: '☠️',
+          name: 'ขวดยาพิษมรณะ (-2 หัวใจ)',
+          desc: 'เลือกวางยาพิษทีมคู่แข่ง 1 ทีม เพื่อลดพลังชีวิตเป้าหมาย 2 หัวใจ!',
+          svg: SVGAssets.poison
+        },
+        bomb: {
+          id: 'bomb',
+          emoji: '💣',
+          name: 'ระเบิดเวลาสังหาร (กำจัดทันที!)',
+          desc: 'วางระเบิดใส่ทีมคู่แข่ง 1 ทีม เป้าหมายจะสูญเสียหัวใจทั้งหมดและถูกคัดออกทันที!',
+          svg: SVGAssets.bomb
+        }
+      };
+
+      function prepareBriefcase() {
+        const activeTeam = GameManager.state.teams[GameManager.state.activeTeamIdx];
+        document.getElementById('briefcase-subtitle').textContent =
+          `ทีม "${activeTeam.name}" คลิกเปิดกระเป๋าเพื่อรับไอเท็ม!`;
+        document.getElementById('briefcase-closed-view').classList.remove('hidden');
+        document.getElementById('briefcase-revealed-view').classList.add('hidden');
+        document.getElementById('briefcase-modal').classList.remove('hidden');
+      }
+
+      function rollBalancedItem() {
+        const state = GameManager.state;
+        const aliveOpponents = state.teams.filter((t, i) => i !== state.activeTeamIdx && !t.eliminated);
+        const canSpawnBomb =
+          state.bombsSpawned < state.maxBombsPerGame &&
+          aliveOpponents.length >= 2 &&
+          state.questionNumber >= 3;
+
+        const r = Math.random();
+        if (canSpawnBomb && r < 0.11) {
+          state.bombsSpawned++;
+          return ITEMS.bomb;
+        } else if (r < 0.44) {
+          return ITEMS.gun;
+        } else if (r < 0.72) {
+          return ITEMS.poison;
+        } else {
+          return ITEMS.heart;
+        }
+      }
+
+      function openBriefcase() {
+        SoundEngine.playCorrect();
+        currentItem = rollBalancedItem();
+
+        document.getElementById('briefcase-closed-view').classList.add('hidden');
+        document.getElementById('briefcase-revealed-view').classList.remove('hidden');
+
+        document.getElementById('revealed-item-svg').innerHTML = currentItem.svg;
+        document.getElementById('revealed-item-name').textContent = `${currentItem.emoji} ${currentItem.name}`;
+        document.getElementById('revealed-item-desc').textContent = currentItem.desc;
+
+        const grid = document.getElementById('target-buttons-grid');
+        const label = document.getElementById('target-prompt-label');
+        const activeIdx = GameManager.state.activeTeamIdx;
+        const activeTeam = GameManager.state.teams[activeIdx];
+
+        if (currentItem.id === 'heart') {
+          label.textContent = '💖 ไอเท็มฟื้นฟูพลังชีวิต:';
+          grid.innerHTML = `
+            <button type="button" onclick="ItemManager.useItem(${activeIdx})"
+              class="sm:col-span-2 py-3.5 px-4 rounded-2xl btn-mafia-gold font-extrabold text-base cursor-pointer">
+              💖 ฟื้นฟู +1 หัวใจให้ทีม "${activeTeam.name}"
+            </button>
+          `;
+        } else {
+          label.textContent = `🎯 เลือกทีมคู่แข่งเป้าหมายที่จะใช้ ${currentItem.emoji} ${currentItem.name}:`;
+          const opponents = GameManager.state.teams
+            .map((t, idx) => ({ t, idx }))
+            .filter(item => item.idx !== activeIdx && !item.t.eliminated && item.t.hearts > 0);
+
+          grid.innerHTML = opponents.map(({ t, idx }) => `
+            <button type="button" onclick="ItemManager.useItem(${idx})"
+              class="p-3 rounded-xl bg-velvet/90 border border-gold hover:brightness-115 text-left flex items-center justify-between gap-2 transition cursor-pointer">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-3.5 h-3.5 rounded-full shrink-0 border border-white" style="background-color:${t.color}"></span>
+                <span class="font-bold text-sm text-white truncate">${t.name}</span>
+              </div>
+              <span class="text-xs font-extrabold text-pink-300 shrink-0">💖 x${t.hearts}</span>
+            </button>
+          `).join('');
+        }
+
+        // Notify student's mobile controller if this team is linked to a joined student
+        if (activeTeam.studentId) {
+          RoomSync.pushHostState({
+            studentId: activeTeam.studentId,
+            id: currentItem.id,
+            emoji: currentItem.emoji,
+            name: currentItem.name,
+            desc: currentItem.desc
+          });
+        }
+      }
+
+      function useItem(targetIdx) {
+        document.getElementById('briefcase-modal').classList.add('hidden');
+
+        const sourceIdx = GameManager.state.activeTeamIdx;
+        const sourceTeam = GameManager.state.teams[sourceIdx];
+        const targetTeam = GameManager.state.teams[targetIdx];
+
+        let headline = '';
+        let subtext = '';
+        let stampText = 'CONFIRMED';
+
+        if (currentItem.id === 'heart') {
+          SoundEngine.playHeal();
+          sourceTeam.hearts = Math.min(6, sourceTeam.hearts + 1);
+          headline = `${sourceTeam.name} ใช้ [💖 หัวใจ] ฟื้นฟูพลังชีวิต (+1 หัวใจ)!`;
+          subtext = `พลังชีวิตปัจจุบันของ ${sourceTeam.name} เพิ่มเป็น ${sourceTeam.hearts} ดวง`;
+          stampText = 'HEALED +1';
+
+        } else if (currentItem.id === 'gun') {
+          SoundEngine.playGun();
+          targetTeam.hearts = Math.max(0, targetTeam.hearts - 1);
+          if (targetTeam.hearts === 0) targetTeam.eliminated = true;
+          headline = `${sourceTeam.name} ใช้ [🔫 ปืน] ยิงใส่ ${targetTeam.name} (-1 หัวใจ)!`;
+          subtext = targetTeam.eliminated
+            ? `${targetTeam.name} สูญเสียหัวใจดวงสุดท้ายและถูกคัดออกจากเกม!`
+            : `${targetTeam.name} เหลือพลังชีวิต ${targetTeam.hearts} หัวใจ`;
+          stampText = 'SHOT -1 💖';
+
+        } else if (currentItem.id === 'poison') {
+          SoundEngine.playPoison();
+          targetTeam.hearts = Math.max(0, targetTeam.hearts - 2);
+          if (targetTeam.hearts === 0) targetTeam.eliminated = true;
+          headline = `${sourceTeam.name} ใช้ [☠️ ยาพิษ] วางยาใส่ ${targetTeam.name} (-2 หัวใจ)!`;
+          subtext = targetTeam.eliminated
+            ? `${targetTeam.name} ทนพิษไม่ไหวและถูกคัดออกจากเกม!`
+            : `${targetTeam.name} เหลือพลังชีวิต ${targetTeam.hearts} หัวใจ`;
+          stampText = 'POISONED -2 💖';
+
+        } else if (currentItem.id === 'bomb') {
+          SoundEngine.playBomb();
+          targetTeam.hearts = 0;
+          targetTeam.eliminated = true;
+          headline = `${sourceTeam.name} ใช้ [💣 ระเบิด] ถล่มใส่ ${targetTeam.name} (ถูกคัดออกทันที)!`;
+          subtext = `ตูมสนั่นเวที VIP! ${targetTeam.name} สูญเสียหัวใจทั้งหมดและถูกกำจัดออกจากเกม!`;
+          stampText = 'ELIMINATED!';
+        }
+
+        Stage3D.updateTeamHUD(sourceIdx);
+        Stage3D.updateTeamHUD(targetIdx);
+        GameManager.updateHUD();
+        RoomSync.pushHostState(null);
+
+        Stage3D.playActionAnimation(currentItem.id, sourceIdx, targetIdx, () => {
+          if (targetTeam.eliminated && currentItem.id !== 'bomb') {
+            Stage3D.syncTeams(GameManager.state.teams, sourceIdx);
+          }
+          NewsPopup.show({
+            svg: currentItem.svg,
+            stamp: stampText,
+            headline,
+            subtext
+          });
+        });
+      }
+
+      return {
+        prepareBriefcase,
+        openBriefcase,
+        useItem
+      };
+    })();
+
+    const NewsPopup = (() => {
+      function show({ svg, stamp, headline, subtext }) {
+        document.getElementById('news-icon-container').innerHTML = svg;
+        document.getElementById('news-stamp').textContent = stamp;
+        document.getElementById('news-headline').textContent = headline;
+        document.getElementById('news-subtext').textContent = subtext;
+
+        const modal = document.getElementById('newspaper-modal');
+        const card = document.getElementById('newspaper-card');
+        modal.classList.remove('hidden');
+
+        gsap.fromTo(
+          card,
+          { scale: 0.72, rotation: -4, opacity: 0 },
+          { scale: 1, rotation: 0, opacity: 1, duration: 0.35, ease: 'back.out(1.6)' }
+        );
+      }
+
+      function close() {
+        SoundEngine.playClick();
+        document.getElementById('newspaper-modal').classList.add('hidden');
+        GameManager.advanceTurn();
+      }
+
+      return { show, close };
+    })();
+
+    /**
+     * =========================================================================
+     * 10. BOOTSTRAP ON DOM READY (WITH ?room=XXXXXX&mode=student URL SUPPORT)
+     * =========================================================================
+     */
+    window.addEventListener('DOMContentLoaded', async () => {
+      Stage3D.init();
+      LobbyManager.init();
+      StudentStudio.init();
+      await RoomSync.initFirebaseIfAvailable();
+
+      const params = new URLSearchParams(window.location.search);
+      const urlRoom = params.get('room');
+      const urlMode = params.get('mode');
+
+      if (urlMode === 'student' || urlRoom) {
+        RoomSync.initHostRoom(urlRoom || undefined);
+        AppMode.switchMode('student');
+        if (urlRoom) {
+          StudentStudio.joinRoom(urlRoom);
+        }
+      } else {
+        RoomSync.initHostRoom();
+      }
+    });
+  </script>
+</body>
+</html>
